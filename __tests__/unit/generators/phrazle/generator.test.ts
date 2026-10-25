@@ -1,3 +1,5 @@
+import { splitPhrase } from '@rules/is-valid-guess'
+
 import { reluctanceOf } from '@generators/phrazle/difficulty'
 import { phrazleGenerator } from '@generators/phrazle/generator'
 import { Difficulty, Phrase, PhrasePuzzleData, PhraseShape, PhrazleData, Puzzle } from '@types'
@@ -58,8 +60,23 @@ describe('phrazleGenerator.isUsablePhrase', () => {
 })
 
 describe('phrazleGenerator.generate', () => {
-  it('ships the canonical answer rather than the corpus text', async () => {
+  it('ships the answer uppercased and single-spaced', async () => {
     expect((await generate('  snake   Eyes ')).data.answer).toEqual('SNAKE EYES')
+  })
+
+  // The board folds each word to its letters before marking, so the marks ship for display.
+  it('ships the answer with its punctuation', async () => {
+    expect((await generate("Here's looking at you, kid", 5)).data.answer).toEqual("HERE'S LOOKING AT YOU, KID")
+  })
+
+  it('folds a punctuated answer to the words the board marks', async () => {
+    expect(splitPhrase((await generate("Here's looking at you, kid", 5)).data.answer)).toEqual([
+      'HERES',
+      'LOOKING',
+      'AT',
+      'YOU',
+      'KID',
+    ])
   })
 
   // Asserts an absence: `maxGuesses` is gone from PhrazleData, so an assertion about its value no longer compiles
@@ -107,10 +124,15 @@ describe('phrazleGenerator.generate', () => {
     await expect(generate('The Great Gatsby', 5)).rejects.toThrow('Phrazle answer is not a valid guess for itself')
   })
 
-  // `answer` is the only phrase-type answer that is not the corpus text verbatim, so the composed string gets its
-  // own content check rather than inheriting its input's.
+  // The tiles spell the folded words, a code-composed string, so it gets its own content check rather than
+  // inheriting its input's.
   it('throws when the canonicalized answer contains a charged word', async () => {
     await expect(generate('Fuck the world')).rejects.toThrow('charged word')
+  })
+
+  // The upstream blocklist tokenizes on the apostrophe and sees SH and IT; the fold joins them.
+  it('throws when folding an apostrophe composes a charged word', async () => {
+    await expect(generate("Sh'it happens daily")).rejects.toThrow('charged word')
   })
 
   // toStrictEqual over the whole object rather than `data.answer` alone: tsconfig excludes __tests__/, so the

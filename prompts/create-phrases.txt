@@ -121,7 +121,8 @@ BAD HINT: "A film about an empire", for THE EMPIRE STRIKES BACK <- reuses EMPIRE
 </hint_rules>
 <phrase_rules>
 - Length: 2 to 6 words, 9 letters or more in total, words of seven letters or fewer, and never a word over 9 letters. See <letter_rules>.
-- Use ONLY unaccented English letters and spaces. NEVER use digits, accented characters, punctuation, ampersands, or emoji -- the consuming puzzles strip them and the player cannot type them. CATCH 22 is rejected: the digits survive vowel-stripping and would sit on the board in plaintext.
+- Use ONLY unaccented English letters and spaces, plus the punctuation the phrase is normally printed with: apostrophes, commas, and a closing ? or !. The player sees the phrase exactly as written, so write it the way it is printed: IT'S A WRAP; LIKE FATHER, LIKE SON; WHO'S ON FIRST? NEVER drop an apostrophe (ITS A WRAP is a misspelling) and NEVER expand a contraction to avoid one (IT IS A WRAP is not the phrase). An apostrophe goes between two letters only, so no quotation marks and no trailing apostrophe. No closing period.
+- NEVER use hyphens, digits, accented characters, ampersands, other punctuation, or emoji -- the player cannot type them, and a hyphen fuses two words into one. If a phrase is normally hyphenated, choose a different phrase. CATCH 22 is rejected: the digits survive vowel-stripping and would sit on the board in plaintext.
 - AMERICAN SPELLING throughout -- the phrase, every hint, and the category. COLOR not COLOUR. CENTER not CENTRE. ORGANIZE not ORGANISE. GRAY not GREY. DEFENSE not DEFENCE. TRAVELED not TRAVELLED. In a phrase this is not a style quibble: the player types the answer letter by letter, so TRUE COLOURS ships a puzzle whose solution nobody here would spell that way. If a phrase only works in its British form, choose a different phrase.
 - NEVER generate offensive or indecent phrases.
 - NEVER duplicate a phrase, and avoid two phrases that are minor variants of each other.

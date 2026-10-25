@@ -1,5 +1,6 @@
 import { splitPhrase } from '../../rules/is-valid-guess'
 import { Difficulty, Phrase } from '../../types'
+import { isPunctuatedPhrase } from '../../utils/phrase-punctuation'
 
 // What a phrase IS. The generator's appetite (difficulty tolerance) lives in generator.ts.
 
@@ -52,7 +53,7 @@ export const sharedLetterCount = (words: string[]): number => {
  * Whether this phrase can be a Phrazle at ALL, independent of difficulty.
  *
  * Word count 2-6 (one board row each), per-word length 2-9, total letters 9-30, plus the
- * canonicality guard below. All read off `phrase.text`, so this runs before anything expensive.
+ * character guard below. All read off `phrase.text`, so this runs before anything expensive.
  *
  * The nine-tile minimum is a floor rather than a difficulty term: under it a guess buys too few
  * tiles of feedback, and no rating makes such a board good.
@@ -61,15 +62,14 @@ export const sharedLetterCount = (words: string[]): number => {
  * controls, and a mis-tag would silently starve a band.
  */
 export const meetsStructuralFloor = (phrase: Phrase): boolean => {
-  const words = wordsOf(phrase.text)
-  // Canonicality guard, a content-safety control as much as a shape one: `answer` ships
-  // splitPhrase(text).join(' '), so a non-canonical text puts a code-composed player-visible string
-  // past the upstream content gates -- IT'S A WRAP as ITS A WRAP, CATCH-22 as CATCH22, tokens no
-  // blocklist ran over. Rejecting rather than stripping keeps the shipped answer equal to the
-  // gated text.
-  if (words.join(' ') !== phrase.text.trim().toUpperCase().replace(/\s+/g, ' ')) {
+  // Character guard, a content-safety control as much as a shape one: the board's tiles spell
+  // splitPhrase(text), so any character the fold would drop other than a display mark puts a
+  // code-composed string past the upstream content gates -- CATCH-22 as CATCH22, a token no
+  // blocklist ran over. Rejecting rather than stripping keeps the tiles equal to the gated text.
+  if (!isPunctuatedPhrase(phrase.text)) {
     return false
   }
+  const words = wordsOf(phrase.text)
   const letters = words.join('').length
   return (
     words.length >= MIN_WORDS &&

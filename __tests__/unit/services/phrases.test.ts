@@ -277,9 +277,7 @@ describe('phrases', () => {
       jest
         .mocked(invokeModel)
         .mockResolvedValueOnce({ phrases: [generated('Toe hold')] } as never)
-        // Case and spacing only: punctuation would be rejected by ALLOWED_CHARACTERS before the
-        // dedupe ran, and the row would then pass with the cross-call dedupe deleted.
-        .mockResolvedValueOnce({ phrases: [generated('TOE  hold')] } as never)
+        .mockResolvedValueOnce({ phrases: [generated('TOE  hold!')] } as never)
         .mockResolvedValueOnce({ phrases: [generated('Split second')] } as never)
 
       const { phrases } = await generatePhrases(48)
@@ -390,8 +388,7 @@ describe('phrases', () => {
     })
 
     // The punctuation sits on the exclusion ENTRY, not the generated text: the list is built from
-    // stored answers, and a generated `the maltese falcon!` is dropped by ALLOWED_CHARACTERS one
-    // branch earlier. The `key` is pinned too, since a reason-only line is twenty identical lines
+    // stored answers. The `key` is pinned too, since a reason-only line is twenty identical lines
     // on a night where the exclusion list eats twenty of twenty-one phrases.
     it('drops a phrase the exclusion list already named, ignoring case and punctuation', async () => {
       jest.mocked(invokeModel).mockResolvedValueOnce({
@@ -452,7 +449,13 @@ describe('phrases', () => {
     // LLM output is untrusted, and a phrase the player cannot type is worse than a missing one.
     it.each([
       ['an accented character', 'Cafe Society en Espanol é'],
-      ['punctuation', "Don't Look Now"],
+      ['a hyphen', 'Bright-eyed and bushy-tailed'],
+      ['a period', 'Know thyself.'],
+      ['a quotation mark', 'The "real" deal'],
+      ['a leading apostrophe', "Rock 'n roll"],
+      ['a trailing apostrophe', "Beggars' banquet"],
+      ['a mark before a space', 'Monkey see , monkey do'],
+      ['a doubled mark', 'Where is the beef?!'],
       ['an ampersand', 'Rock & Roll'],
       ['too few words', 'Jaws'],
       ['too many words', 'One two three four five six seven'],
@@ -465,6 +468,17 @@ describe('phrases', () => {
 
       expect(phrases.map((phrase) => phrase.text)).toEqual(['The Maltese Falcon'])
     })
+
+    // Kept verbatim: the player sees the phrase as printed, and every consumer folds a word to its
+    // letters before comparing.
+    it.each([["Here's looking at you, kid"], ['Monkey see, monkey do'], ["Where's the beef?"], ['Off with her head!']])(
+      'keeps %s with its punctuation',
+      async (text) => {
+        jest.mocked(invokeModel).mockResolvedValueOnce({ phrases: [generated(text)] } as never)
+
+        expect((await generatePhrases(4)).phrases.map((phrase) => phrase.text)).toEqual([text])
+      },
+    )
 
     // Per call, deliberately: summing `asked`/`returned`/`usable` across calls reports a ratio no
     // call ever had and hides the one that came back thin. Night totals are `Phrase supply

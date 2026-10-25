@@ -27,6 +27,14 @@ describe('respace', () => {
       expect(stripVowels('Ocean 11').consonants).toEqual('CN11')
     })
 
+    // The answer ships its marks for display; the board shows consonants alone.
+    it('drops punctuation', () => {
+      expect(stripVowels("Here's looking at you, kid")).toEqual({
+        consonants: 'HRSLKNGTYKD',
+        wordSizes: [3, 4, 1, 1, 2],
+      })
+    })
+
     it('records a zero for a word that is all vowels', () => {
       expect(stripVowels('A Team').wordSizes).toEqual([0, 2])
     })

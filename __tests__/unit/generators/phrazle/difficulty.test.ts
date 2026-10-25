@@ -127,10 +127,15 @@ describe('meetsStructuralFloor', () => {
     expect(meetsStructuralFloor(phraseOf('Wonderful beautiful marvelous elegant'))).toBe(false)
   })
 
-  // The canonicality clause: canonicalizing changes what the floor measured. Rejected rather than silently
-  // stripped, so code never composes a player-visible string the upstream content gates did not see.
-  it('rejects a phrase whose text is not already canonical', () => {
-    expect(meetsStructuralFloor(phraseOf('Catch-22 rules'))).toBe(false)
+  // The character clause: folding would drop something other than a display mark. Rejected rather than silently
+  // stripped, so code never composes a tile string the upstream content gates did not see.
+  it.each([['Catch-22 rules'], ['Bright-eyed today'], ['Café society now']])('rejects %s', (text) => {
+    expect(meetsStructuralFloor(phraseOf(text))).toBe(false)
+  })
+
+  // Marks are display only, so the floor measures the letters: HERES LOOKING AT YOU KID, five words of 20 tiles.
+  it.each([["Here's looking at you, kid"], ['Like father, like son'], ["Where's the beef?"]])('accepts %s', (text) => {
+    expect(meetsStructuralFloor(phraseOf(text))).toBe(true)
   })
 
   it('accepts a phrase whose only non-canonical feature is spacing and case', () => {

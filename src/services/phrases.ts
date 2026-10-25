@@ -10,6 +10,7 @@ import { log, logError, logWarning } from '../utils/logging'
 import { isTransientModelFailure } from '../utils/model-errors'
 import { containsChargedWord } from '../utils/model-output-checks'
 import { passesProseGates } from '../utils/phrase-checks'
+import { isPunctuatedPhrase } from '../utils/phrase-punctuation'
 import { getRandomSample } from '../utils/random-sample'
 import { requestBatch } from './model-batch'
 
@@ -30,10 +31,6 @@ export const SHAPES: PhraseShape[] = ['compact', 'idiom', 'quote', 'title']
 // output is untrusted and a phrase the player cannot type is worse than a missing one.
 const MAX_WORDS = 6
 const MIN_WORDS = 2
-// Letters and spaces only, on Phrase.text alone: digits survive vowel-stripping, so CATCH 22 would
-// reach a Missing Vowels board in plaintext. Hints and categories are prose and may keep digits.
-const ALLOWED_CHARACTERS = /^[A-Za-z ]+$/
-
 // The share asked for at four or more words. Left to itself this prompt returns two- and
 // three-word phrases almost exclusively, so a day built from the pool is one puzzle three times.
 const LONG_PHRASE_SHARE = 1 / 3
@@ -55,7 +52,8 @@ export const phraseTool: ToolSchema = {
   // so this string is the only thing specifying a phrase and isUsable the only thing enforcing it.
   description:
     'Submit the phrases for this pack. Each element is an object with: `text`, the phrase itself, ' +
-    'letters and spaces only, two to six words; `shape`, one of "compact", "idiom", "quote" or ' +
+    'letters and spaces plus the apostrophes, commas, `?` or `!` it is normally written with, two to ' +
+    'six words; `shape`, one of "compact", "idiom", "quote" or ' +
     '"title"; `category`, one short string naming the general kind of thing it is; and `hints`, an ' +
     'array of exactly three strings ordered from least to most revealing.',
   input_schema: {
@@ -81,7 +79,7 @@ interface GeneratedPhrase {
   text: string
 }
 
-// A word count is not a character count: MAX_WORDS and ALLOWED_CHARACTERS still admit six
+// A word count is not a character count: MAX_WORDS and isPunctuatedPhrase still admit six
 // 2000-letter words, and `text` ships as `answer` to the client. The longest real answer in the
 // corpus is 23 characters, so 80 rejects a runaway without touching anything recognizable.
 const MAX_TEXT_LENGTH = 80
@@ -106,7 +104,9 @@ const isUsable = (phrase: unknown): phrase is GeneratedPhrase => {
   }
   const words = candidate.text.trim().split(/\s+/)
   return (
-    ALLOWED_CHARACTERS.test(candidate.text) &&
+    // On Phrase.text alone: digits survive vowel-stripping, so CATCH 22 would reach a Missing Vowels
+    // board in plaintext. Hints and categories are prose and may keep digits.
+    isPunctuatedPhrase(candidate.text) &&
     candidate.text.length <= MAX_TEXT_LENGTH &&
     words.length >= MIN_WORDS &&
     words.length <= MAX_WORDS &&

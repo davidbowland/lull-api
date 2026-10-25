@@ -659,6 +659,18 @@ GET https://{{lull-api-host}}/v1/dictionary/v1 HTTP/1.1
 ### Packs generated before that carry letters and spaces only, at most 100 characters, with no speaker
 ### and a free-form `category`, and a client keeps rendering them.
 ###
+### MISSING VOWELS ANSWERS KEEP THEIR PUNCTUATION, on packs generated after 2026-10-25:
+###
+###   "answer":    "BEGGARS CAN'T BE CHOOSERS"
+###   "displayed": "BGG RSCN TBC HSRS"
+###
+###   * Besides letters and the space, `answer` may hold ' , ? and ! -- an apostrophe between two
+###     letters, any other mark directly after a word's last letter. Never a hyphen. Case is as the
+###     phrase was written.
+###   * `displayed` never holds a mark: it is consonants and spaces only, as before.
+###   * Completion compares LETTERS ONLY, through the shared normalizer, so a player typing
+###     BEGGARS CANT BE CHOOSERS solves it. Show `answer` as written when revealing it.
+###
 ### `answer` ships for the same offline-first reason `acceptedSolutions` does.
 ###
 ### `category` is present at every difficulty. A pack stored before 2026-10-06 may omit it at
@@ -756,11 +768,25 @@ GET https://{{lull-api-host}}/v1/dictionary/v1 HTTP/1.1
 ### characters as tiles and marks them LOCALLY, so marking needs the letters. This API does not
 ### attempt anti-cheat and is not designed for it.
 ###
-### It is the CANONICAL FORM -- uppercase A-Z words separated by single spaces -- and it is the only
-### phrase-type answer that is not the corpus text verbatim, because the characters on the board
-### must be the characters the marker marks. SPLIT IT TO GET THE GRID: the word lengths are
-### `answer.split(' ').map((word) => word.length)`. There is no `wordLengths` field and there will
-### not be -- two fields that can disagree is a board with the wrong number of tiles.
+### It is uppercase words separated by single spaces, and AS OF 2026-10-25 IT KEEPS THE PHRASE'S
+### PUNCTUATION for display:
+###
+###   "answer": "HERE'S LOOKING AT YOU, KID"
+###
+###   * Besides A-Z and the space it may hold ' , ? and ! -- nothing else, and never a hyphen.
+###   * An apostrophe sits strictly BETWEEN two letters of a word (HERE'S, MAN'S). It is drawn
+###     between the tiles it separates, as a fixed glyph and never a tile.
+###   * A comma, ? or ! sits directly after a word's last letter. It is drawn after that word's last
+###     tile, as a fixed glyph and never a tile.
+###
+### A MARK IS NEVER A TILE AND NEVER TYPED. SPLIT WITH `splitPhrase` TO GET THE GRID: the words the
+### board marks are `splitPhrase(answer)` from src/rules/is-valid-guess.ts, which folds each word to
+### its letters (HERES LOOKING AT YOU KID), and the word lengths are those words' lengths.
+### `answer.split(' ')` IS NOW WRONG -- it counts HERE'S as six tiles. There is no `wordLengths`
+### field and there will not be -- two fields that can disagree is a board with the wrong number of
+### tiles. Packs generated before 2026-10-25 carry A-Z and spaces only, and fold to themselves.
+###
+### DEPLOY lull-ui FIRST: a board that splits on spaces draws the wrong grid for a punctuated answer.
 ###
 ### THE BOARD YOU MAY BE HANDED, as of 2026-09-21: 2 to 6 words, each 2 to 9 letters, 9 to 30
 ### letters in total. The per-word cap came down from 11 and a 9-letter total floor was added, both
@@ -818,7 +844,7 @@ GET https://{{lull-api-host}}/v1/dictionary/v1 HTTP/1.1
 ### of words, right length per word, A-Z only, and every word in the guess dictionary from
 ### GET /dictionary/{version}, documented near the top of this file.
 ###
-### PROGRESS: { "guesses": string[] } -- in order, in the same canonical form `answer` uses, and
+### PROGRESS: { "guesses": string[] } -- in order, in the canonical form `splitPhrase` yields, and
 ### VALID GUESSES ONLY. MARKS ARE DERIVED ON EVERY RENDER AND NEVER STORED, so a corrected marking
 ### rule recolors old boards instead of contradicting them. `solved` is derivable: true iff some
 ### guess marks all green. THERE IS NO LOSS: the only two states are solved and still going. Prune

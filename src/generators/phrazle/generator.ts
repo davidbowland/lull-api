@@ -38,12 +38,12 @@ const generate = async (
   createShortId: () => string = defaultShortId,
 ): Promise<Puzzle<PhrazleData>> => {
   const words = splitPhrase(phrase.text) // what the floor, the difficulty and the dictionary saw
-  const answer = words.join(' ') // what ships as data.answer
+  // What ships as data.answer: the gated text with its marks, uppercased and single-spaced.
+  const answer = phrase.text.trim().toUpperCase().replace(/\s+/g, ' ')
 
-  // A content gate on the code-composed string: `answer` is the only phrase-type answer that is not
-  // `phrase.text` verbatim, so it gets its own check rather than inheriting its input's. Redundant
-  // under today's canonicality clause, kept because that is a claim about today's floor.
-  if (containsChargedWord(answer)) {
+  // A content gate on the code-composed string the tiles spell. The fold joins an apostrophe's two
+  // sides, so its tokens are ones no upstream blocklist ran over.
+  if (containsChargedWord(words.join(' '))) {
     throw new Error('Phrazle answer contains a charged word once canonicalized')
   }
 
@@ -73,7 +73,8 @@ const generate = async (
 
   return {
     data: {
-      // The CANONICAL form, not phrase.text verbatim: markGuess works on canonical words.
+      // Punctuated, for display. The board marks splitPhrase(answer), which folds each word to its
+      // letters, so a client that ignores the marks still draws the right tiles.
       answer,
       category: phrase.category,
       // No `hints`: which letters are still open depends on guesses the player invents at play

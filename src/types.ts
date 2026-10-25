@@ -273,11 +273,11 @@ export interface CryptogramData extends PhrasePuzzleData {
 // No guess limit and no loss state -- this game is not losable -- and no sentinel field either: a
 // `null` or `0` meaning "unlimited" is a limit field claiming to have no limit.
 //
-// `answer` ships the canonical form -- uppercase A-Z words separated by single spaces -- and is the
-// only phrase-type answer that is not `phrase.text` verbatim, because the board marks tiles with
-// markGuess, which works on canonical words. It is not a secret: a hash cannot color a tile, an
-// encoding ships its own reversal in the same bundle, and either would make `answer` unreadable as
-// a phrase and silently drop this type from the anti-repetition list.
+// `answer` ships uppercase words separated by single spaces, keeping the phrase's apostrophes,
+// commas, `?` and `!` for display. The board marks tiles with markGuess over splitPhrase(answer),
+// which folds each word to its letters, so a mark is never a tile. It is not a secret: a hash
+// cannot color a tile, an encoding ships its own reversal in the same bundle, and either would make
+// `answer` unreadable as a phrase and silently drop this type from the anti-repetition list.
 //
 // No `wordLengths`: it is splitPhrase(answer).map(w => w.length), and two fields that can disagree
 // is a board with the wrong number of tiles.
