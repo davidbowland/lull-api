@@ -23,6 +23,10 @@ process.env.INSPIRATION_ADJECTIVES_COUNT = '5'
 process.env.INSPIRATION_NOUNS_COUNT = '10'
 process.env.INSPIRATION_VERBS_COUNT = '8'
 
+// Cryptogram
+
+process.env.CRYPTOGRAM_AUTHOR_HISTORY_DAYS = '45'
+
 // Phrazle
 //
 // THE INTEGRATION SEAM for the guess dictionary, and the only one there is: isUsablePhrase calls

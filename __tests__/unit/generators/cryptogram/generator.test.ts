@@ -106,6 +106,7 @@ describe('cryptogramGenerator', () => {
         ['A FOOL AND HIS MONEY ARE SOON PARTED.'],
         ['A FOOL AND HIS MONEY ARE SOON PARTED', 'BITE THE BULLET'],
         true,
+        ['JOHN BRIDGES'],
         expect.any(Function),
       )
     })
@@ -148,6 +149,36 @@ describe('cryptogramGenerator', () => {
     // A ration that cannot place a pack fails closed.
     it('blocks apostrophes for an undated pack', async () => {
       expect(await apostropheAllowedFor([cryptogramPack(undefined, "IT'S A START. - MARK TWAIN")])).toBe(false)
+    })
+
+    const authorsUsedFor = async (recent: Pack[]): Promise<unknown> => {
+      await cryptogramGenerator.fetchCandidates(1, recent, packDate)
+      return jest.mocked(fetchCryptogramSentences).mock.calls[0][4]
+    }
+
+    // packDate is 2026-06-15; CRYPTOGRAM_AUTHOR_HISTORY_DAYS is 45 in the test environment.
+    it.each([
+      ['45 days before', '2026-05-01', ['JOHN KEATS']],
+      ['45 days after', '2026-07-30', ['JOHN KEATS']],
+      ['46 days before', '2026-04-30', []],
+      ['46 days after', '2026-07-31', []],
+    ])('with an author %s, counts them as used: %p', async (_name, date, authors) => {
+      expect(await authorsUsedFor([cryptogramPack(date, 'A THING OF BEAUTY IS A JOY FOREVER. - JOHN KEATS')])).toEqual(
+        authors,
+      )
+    })
+
+    it('reads no author from a proverb', async () => {
+      expect(await authorsUsedFor([cryptogramPack('2026-06-14', 'A STITCH IN TIME SAVES NINE.')])).toEqual([])
+    })
+
+    it('names each recent author once', async () => {
+      expect(
+        await authorsUsedFor([
+          cryptogramPack('2026-06-14', 'A THING OF BEAUTY IS A JOY FOREVER. - JOHN KEATS'),
+          cryptogramPack('2026-06-10', 'HEARD MELODIES ARE SWEET, BUT THOSE UNHEARD ARE SWEETER. - JOHN KEATS'),
+        ]),
+      ).toEqual(['JOHN KEATS'])
     })
 
     it('allows apostrophes when the recent quotes carry none', async () => {
@@ -198,6 +229,7 @@ describe('cryptogramGenerator', () => {
 
       expect(log).toHaveBeenCalledWith('Cryptogram sentences fetched', {
         apostropheAllowed: true,
+        authorsUsed: 0,
         longWord: 1,
         usable: 2,
       })

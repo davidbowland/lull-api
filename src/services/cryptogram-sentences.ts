@@ -16,6 +16,7 @@ import {
   MAX_WORDS,
   MIN_LETTERS,
   MIN_WORDS,
+  authorKey,
   exceedsApostrophes,
   meetsAuthorFloor,
   meetsSentenceFloor,
@@ -28,10 +29,10 @@ import { containsAnswerToken, containsBritishSpelling, containsChargedWord } fro
 import { getRandomSample } from '../utils/random-sample'
 import { requestBatch } from './model-batch'
 
-// One puzzle a day from a batch this size: the floor and the dedupe each cost a share, and the
-// allocator needs spare quotes to pass over the ones with long words.
-export const SENTENCE_REQUEST_MULTIPLIER = 6
-export const MINIMUM_SENTENCE_REQUEST = 6
+// One puzzle a day from a batch this size: the floor, the dedupe and the author rules each cost a
+// share.
+export const SENTENCE_REQUEST_MULTIPLIER = 8
+export const MINIMUM_SENTENCE_REQUEST = 8
 
 // At most one quote in this many may carry a word over COMFORTABLE_WORD_LETTERS, and, when any may,
 // one in this many an apostrophe. Candidates ship in model order, so this is roughly how often a
@@ -88,7 +89,7 @@ const canonical = (value: string): string => value.trim().replace(/\s+/g, ' ').r
  * Narrows `unknown` one element at a time and never throws, so a bad element costs itself alone.
  * The rendered answer ships verbatim, so the whole of it is content-gated here.
  */
-const toSentence = (raw: unknown): CryptogramSentence | undefined => {
+const toSentence = (raw: unknown, recentAuthorKeys: Set<string>): CryptogramSentence | undefined => {
   const candidate = raw as { author?: unknown; text?: unknown } | null | undefined
   const rawText = candidate?.text
   const rawAuthor = candidate?.author
@@ -115,11 +116,25 @@ const toSentence = (raw: unknown): CryptogramSentence | undefined => {
     // The strict leak gate: the category prints above the board, and QUOTE in a quote is five free
     // letters.
     !containsAnswerToken(answer, category)
-  return usable ? { author, category, text } : reject()
+  if (!usable) {
+    return reject()
+  }
+  if (author !== null && recentAuthorKeys.has(authorKey(author))) {
+    log('Rejected a cryptogram sentence', { author, reason: 'recent author', text })
+    return undefined
+  }
+  return { author, category, text }
 }
 
-const getModelContext = (sentenceCount: number, used: string[], apostropheAllowed: boolean, random: () => number) => ({
+const getModelContext = (
+  sentenceCount: number,
+  used: string[],
+  authorsUsed: string[],
+  apostropheAllowed: boolean,
+  random: () => number,
+) => ({
   apostropheAllowed,
+  authorsAlreadyUsed: authorsUsed,
   comfortableWordLetters: COMFORTABLE_WORD_LETTERS,
   // An independent draw from the other calls' samples, so two calls in one night do not correlate.
   inspirationAdjectives: getRandomSample(adjectives, inspirationAdjectivesCount, random),
@@ -133,23 +148,27 @@ const getModelContext = (sentenceCount: number, used: string[], apostropheAllowe
 })
 
 /**
- * One model call for `max(count * 6, 6)` quotes, gated and deduped per quote against recent
- * cryptograms and recent phrase answers. The dedupe key is the quote alone, so the same words are a
- * repeat whoever is credited. A short batch is a shortfall the generator logs, never a retry.
+ * One model call for `count * SENTENCE_REQUEST_MULTIPLIER` quotes, at least
+ * MINIMUM_SENTENCE_REQUEST, gated and deduped per quote against recent cryptograms and recent phrase
+ * answers. The dedupe key is the quote alone, so the same words are a repeat whoever is credited. An
+ * author, keyed by surname, is refused if recent. A short batch is a
+ * shortfall the generator logs, never a retry.
  */
 export const fetchCryptogramSentences = async (
   count: number,
   used: string[],
   phraseAnswers: string[],
   apostropheAllowed: boolean,
+  authorsUsed: string[],
   random: () => number = Math.random,
 ): Promise<CryptogramSentence[]> => {
   const sentenceCount = Math.max(count * SENTENCE_REQUEST_MULTIPLIER, MINIMUM_SENTENCE_REQUEST)
+  const recentAuthorKeys = new Set(authorsUsed.map(authorKey))
 
   return requestBatch<unknown, CryptogramSentence>({
-    accept: toSentence,
+    accept: (raw) => toSentence(raw, recentAuthorKeys),
     asked: sentenceCount,
-    context: getModelContext(sentenceCount, used, apostropheAllowed, random),
+    context: getModelContext(sentenceCount, used, authorsUsed, apostropheAllowed, random),
     // Phrase answers are refused in code and kept out of the prompt: a six-word proverb can be both
     // a phrase and a quote, but the phrase list is hundreds long and almost never collides.
     excludedKeys: new Set([...used, ...phraseAnswers].map(normalizeAnswer)),

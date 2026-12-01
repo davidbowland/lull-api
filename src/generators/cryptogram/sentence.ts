@@ -90,6 +90,31 @@ export const stripAuthor = (answer: string): string => {
   return at === -1 ? answer : answer.slice(0, at)
 }
 
+// The speaker, or null for a proverb.
+export const authorOf = (answer: string): string | null => {
+  const at = answer.lastIndexOf(AUTHOR_SEPARATOR)
+  return at === -1 ? null : answer.slice(at + AUTHOR_SEPARATOR.length)
+}
+
+const NAME_SUFFIXES = new Set(['JR', 'SR', 'II', 'III', 'IV'])
+
+/**
+ * The surname, as the key that decides whether two credits are one author: SHAKESPEARE, W.
+ * SHAKESPEARE and WILLIAM SHAKESPEARE all key alike, as do BEN and BENJAMIN FRANKLIN. Two people
+ * who share a surname collide, which errs toward spacing them further apart.
+ */
+export const authorKey = (author: string): string => {
+  const words = author
+    .toUpperCase()
+    .split(/\s+/)
+    .map((word) => word.replace(/[^A-Z]/g, ''))
+    .filter((word) => word !== '')
+  while (words.length > 1 && NAME_SUFFIXES.has(words[words.length - 1])) {
+    words.pop()
+  }
+  return words[words.length - 1] ?? ''
+}
+
 export const hasApostrophe = (answer: string): boolean => answer.includes("'")
 
 export const exceedsApostrophes = (answer: string): boolean => countApostrophes(answer) > MAX_APOSTROPHES

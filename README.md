@@ -70,6 +70,7 @@ overrides the file:
 
 ```bash
 AWS_REGION=us-east-1
+CRYPTOGRAM_AUTHOR_HISTORY_DAYS=45
 DEBUG_LOGGING=false
 DICTIONARY_PATH=layers/dictionary/dictionary
 DYNAMODB_PACKS_TABLE_NAME=lull-api-packs-test

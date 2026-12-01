@@ -713,6 +713,8 @@ Resources:
           DEBUG_LOGGING: 'false'
           DYNAMODB_PACKS_TABLE_NAME: !Ref PacksTable
           DYNAMODB_PROMPTS_TABLE_NAME: !Ref PromptsTable
+          # Days either side of a pack date a cryptogram author stays off limits.
+          CRYPTOGRAM_AUTHOR_HISTORY_DAYS: 45
           # NOT phrase-only, whatever the name suggests, and omitting it FAILS SILENTLY in exactly the
           # shape PHRASE_HISTORY_DAYS does below. Themed Anagrams seeds its prompt with a random
           # sample of nouns, and that seeding is load-bearing rather than decorative: an unseeded

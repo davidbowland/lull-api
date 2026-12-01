@@ -1,5 +1,7 @@
 import {
   MAX_ANSWER_LENGTH,
+  authorKey,
+  authorOf,
   exceedsApostrophes,
   hasApostrophe,
   hasLongWord,
@@ -88,6 +90,39 @@ describe('stripAuthor', () => {
     ['A STITCH IN TIME SAVES NINE', 'A STITCH IN TIME SAVES NINE'],
   ])('reads %s as %s', (answer, quote) => {
     expect(stripAuthor(answer)).toEqual(quote)
+  })
+})
+
+describe('authorOf', () => {
+  it.each([
+    ['IT IS A START. - MARK TWAIN', 'MARK TWAIN'],
+    ['IT IS A START.', null],
+    ['A STITCH IN TIME SAVES NINE', null],
+  ])('reads the speaker of %s as %p', (answer, author) => {
+    expect(authorOf(answer)).toEqual(author)
+  })
+})
+
+describe('authorKey', () => {
+  it.each([
+    ['WILLIAM SHAKESPEARE', 'SHAKESPEARE'],
+    ['SHAKESPEARE', 'SHAKESPEARE'],
+    ['W. SHAKESPEARE', 'SHAKESPEARE'],
+    ['BEN FRANKLIN', 'FRANKLIN'],
+    ['BENJAMIN FRANKLIN', 'FRANKLIN'],
+    ['MARTIN LUTHER KING JR.', 'KING'],
+    ['MARTIN LUTHER KING JR', 'KING'],
+    ['OLIVER WENDELL HOLMES SR.', 'HOLMES'],
+    ['JOHN DOE III', 'DOE'],
+    ["FLANNERY O'CONNOR", 'OCONNOR'],
+    ['  mark   twain ', 'TWAIN'],
+  ])('keys %s as %s', (author, key) => {
+    expect(authorKey(author)).toEqual(key)
+  })
+
+  // Conservative on purpose: two Roosevelts are one author for spacing.
+  it('collides the two Roosevelts', () => {
+    expect(authorKey('THEODORE ROOSEVELT')).toEqual(authorKey('FRANKLIN D. ROOSEVELT'))
   })
 })
 

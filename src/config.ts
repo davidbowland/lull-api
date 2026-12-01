@@ -48,6 +48,11 @@ export const inspirationAdjectivesCount = parseInt(process.env.INSPIRATION_ADJEC
 export const inspirationNounsCount = parseInt(process.env.INSPIRATION_NOUNS_COUNT as string, 10)
 export const inspirationVerbsCount = parseInt(process.env.INSPIRATION_VERBS_COUNT as string, 10)
 
+// Cryptogram
+
+// Read from the packs PHRASE_HISTORY_DAYS loads, so it is capped by that window.
+export const cryptogramAuthorHistoryDays = parseInt(process.env.CRYPTOGRAM_AUTHOR_HISTORY_DAYS as string, 10)
+
 // Phrazle
 
 // The directory the guess dictionary lives in, not a file: a two-version overlap ships two lists,

@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto'
 
+import { cryptogramAuthorHistoryDays } from '../../config'
 import { CryptogramSentence, fetchCryptogramSentences } from '../../services/cryptogram-sentences'
 import { Candidate, CryptogramData, Difficulty, ModelGenerator, PackDate, Puzzle } from '../../types'
 import {
@@ -8,10 +9,10 @@ import {
   recentCryptogramAnswers,
   recentCryptogramAnswersNear,
 } from '../../utils/exclusions'
-import { log } from '../../utils/logging'
+import { log, logError } from '../../utils/logging'
 import { derange } from './cipher'
 import { cryptogramContribution } from './contribution'
-import { hasApostrophe, hasLongWord, renderAnswer, stripAuthor } from './sentence'
+import { authorKey, authorOf, hasApostrophe, hasLongWord, renderAnswer, stripAuthor } from './sentence'
 
 const PUZZLE_TYPE = 'cryptogram'
 
@@ -74,11 +75,25 @@ const fetchCandidates = async (
   )
   // Quotes alone: the model is shown them, and the dedupe key ignores who is credited.
   const used = [...new Set(recentCryptogramAnswers(recent, origin).map(stripAuthor))]
+  // NaN matches no distance, so an unset window would allow every author without a word.
+  if (!Number.isFinite(cryptogramAuthorHistoryDays)) {
+    logError('CRYPTOGRAM_AUTHOR_HISTORY_DAYS is not a number; recent authors are not blocked', {
+      cryptogramAuthorHistoryDays,
+    })
+  }
+  const authorsUsed = [
+    ...new Set(
+      recentCryptogramAnswersNear(recent, origin, cryptogramAuthorHistoryDays)
+        .map(authorOf)
+        .filter((author): author is string => author !== null),
+    ),
+  ]
   const fetched = await fetchCryptogramSentences(
     count,
     used,
     recentAnswersOfTypes(recent, PHRASE_CORPUS_TYPES, origin),
     apostropheAllowed,
+    authorsUsed,
     random,
   )
   // The prompt is asked; this enforces.
@@ -88,6 +103,7 @@ const fetchCandidates = async (
 
   log('Cryptogram sentences fetched', {
     apostropheAllowed,
+    authorsUsed: new Set(authorsUsed.map(authorKey)).size,
     longWord: sentences.filter((sentence) => hasLongWord(sentence.text)).length,
     usable: sentences.length,
   })

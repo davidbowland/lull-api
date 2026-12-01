@@ -9,6 +9,7 @@ import {
   fetchCryptogramSentences,
 } from '@services/cryptogram-sentences'
 import { getPromptById } from '@services/dynamodb'
+import { log } from '@utils/logging'
 
 jest.mock('@services/bedrock')
 jest.mock('@services/dynamodb')
@@ -29,8 +30,13 @@ describe('cryptogram-sentences', () => {
   // No live randomness; getRandomSample is the only consumer.
   const fixedRandom = () => 0.5
 
-  const fetch = (count = 1, used: string[] = [], phraseAnswers: string[] = [], apostropheAllowed = true) =>
-    fetchCryptogramSentences(count, used, phraseAnswers, apostropheAllowed, fixedRandom)
+  const fetch = (
+    count = 1,
+    used: string[] = [],
+    phraseAnswers: string[] = [],
+    apostropheAllowed = true,
+    authorsUsed: string[] = [],
+  ) => fetchCryptogramSentences(count, used, phraseAnswers, apostropheAllowed, authorsUsed, fixedRandom)
 
   const returning = (...sentences: unknown[]) => jest.mocked(invokeModel).mockResolvedValueOnce({ sentences } as never)
 
@@ -99,7 +105,7 @@ describe('cryptogram-sentences', () => {
   })
 
   it('folds a typographic apostrophe to the one the board draws', async () => {
-    returning({ author: 'Mark Twain', text: 'It’s not the size of the dog in the fight, but the fight.' })
+    returning({ author: 'Benjamin Franklin', text: 'It’s not the size of the dog in the fight, but the fight.' })
 
     expect((await fetch())[0].text).toEqual("IT'S NOT THE SIZE OF THE DOG IN THE FIGHT, BUT THE FIGHT.")
   })
@@ -156,6 +162,48 @@ describe('cryptogram-sentences', () => {
 
     expect(await fetch(1, [], ['People who live in glass houses should not throw stones'])).toStrictEqual([])
     expect(contextOf().sentencesAlreadyUsed).toStrictEqual([])
+  })
+
+  describe('authors', () => {
+    const QUOTE_TEXT = 'HONESTY IS THE FIRST CHAPTER IN THE BOOK OF WISDOM.'
+    const quoteBy = (author: string) => ({ author, text: QUOTE_TEXT })
+
+    it('shows the model the authors recent days used', async () => {
+      await fetch(1, [], [], true, ['MARK TWAIN', 'JOHN KEATS'])
+
+      expect(contextOf().authorsAlreadyUsed).toStrictEqual(['MARK TWAIN', 'JOHN KEATS'])
+    })
+
+    // Keyed on surname, so a fuller or shorter credit of the same person is still a repeat.
+    it.each([
+      ['the same credit', 'BENJAMIN FRANKLIN', 'BENJAMIN FRANKLIN'],
+      ['a shorter first name', 'BENJAMIN FRANKLIN', 'BEN FRANKLIN'],
+      ['the surname alone', 'JOHN KEATS', 'KEATS'],
+    ])('drops a quote by a recent author under %s', async (_name, recent, credited) => {
+      returning(quoteBy(credited), GOOD)
+
+      expect(await fetch(1, [], [], true, [recent])).toStrictEqual([ACCEPTED])
+      expect(log).toHaveBeenCalledWith('Rejected a cryptogram sentence', {
+        author: credited,
+        reason: 'recent author',
+        text: QUOTE_TEXT,
+      })
+    })
+
+    // The prompt puts its example authors off limits; code leaves them to the window.
+    it('keeps a quote by an author who is not recent', async () => {
+      returning(quoteBy('WILLIAM SHAKESPEARE'))
+
+      expect(await fetch(1, [], [], true, ['JOHN KEATS'])).toStrictEqual([
+        { author: 'WILLIAM SHAKESPEARE', category: 'Quote', text: QUOTE_TEXT },
+      ])
+    })
+
+    it('passes any number of proverbs whatever authors are recent', async () => {
+      returning(GOOD, { author: null, text: 'A FOOL AND HIS MONEY ARE SOON PARTED, AS THEY SAY.' })
+
+      expect(await fetch(1, [], [], true, ['MARK TWAIN'])).toHaveLength(2)
+    })
   })
 
   // The shrink direction only: an example edited out of the prompt and left here fails.
