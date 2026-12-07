@@ -46,7 +46,7 @@ const defaultRead = (version: DictionaryVersion): string => {
   } catch (error: unknown) {
     // Re-thrown with the path in it: the two ways this fires -- a layer that did not attach, and an
     // unset DICTIONARY_PATH -- look identical under a bare ENOENT.
-    throw new Error(`Could not read the guess dictionary at ${path}: ${String(error)}`)
+    throw new Error(`Could not read the guess dictionary at ${path}: ${String(error)}`, { cause: error })
   }
 }
 

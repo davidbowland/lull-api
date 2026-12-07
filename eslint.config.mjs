@@ -1,5 +1,5 @@
 // Fleet ESLint flat config — API / SAM+Lambda TypeScript flavor.
-// ESLint 9 + typescript-eslint 8. Translated from the former .eslintrc.json,
+// ESLint 10 + typescript-eslint 8. Translated from the former .eslintrc.json,
 // preserving original intent.
 import js from '@eslint/js'
 import prettier from 'eslint-config-prettier'
@@ -161,7 +161,7 @@ export default tseslint.config(
   {
     files: ['**/*.test.ts', '**/__tests__/**/*.ts', '**/__mocks__/**/*.ts'],
     ...jest.configs['flat/recommended'],
-    settings: { jest: { version: 29 } },
+    settings: { jest: { version: 30 } },
     rules: {
       ...jest.configs['flat/recommended'].rules,
       'jest/no-mocks-import': 'off',
