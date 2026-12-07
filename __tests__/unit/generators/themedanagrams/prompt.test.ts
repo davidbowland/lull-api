@@ -83,7 +83,7 @@ describe('prompts/create-anagram-sets.txt', () => {
       'BLEACH',
       'OSPREY',
       'VULTURE',
-      'GOSHAWK',
+      'BUZZARD',
       'LOBBING',
       'VOLLEYING',
       'GOBBLE',

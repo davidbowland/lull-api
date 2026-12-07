@@ -56,12 +56,6 @@ describe('reviewAnagramSets', () => {
       expect(prompt).toContain('at least FOUR good ones remain')
       expect(prompt).toContain('fewer than FOUR good words would remain')
     })
-
-    it('asks about both theme fit and agreement in form and kind', () => {
-      expect(prompt).toContain('DOES EVERY WORD PLAINLY BELONG TO THE THEME?')
-      expect(prompt).toContain('DO ALL THE WORDS TAKE THE SAME FORM AND KIND?')
-      expect(prompt).toContain('BURGLAR, ROBBERY, FELONY')
-    })
   })
 
   describe('the context', () => {

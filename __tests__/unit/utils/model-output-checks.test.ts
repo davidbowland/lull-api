@@ -7,6 +7,7 @@ import {
   isFiniteNumber,
   isSafeProse,
   isTypeable,
+  leaksAnswerForms,
   leaksAnswerTokens,
   passesStringGates,
   StringGateOptions,
@@ -190,6 +191,33 @@ describe('model-output-checks', () => {
     })
 
     // Nothing pins the argument order and nothing can: the predicate is symmetric.
+  })
+
+  describe('leaksAnswerForms', () => {
+    it.each([
+      ['DEMOLISH', 'Demolishing things'],
+      ['KETTLE', 'Kettles and friends'],
+      ['BAKE', 'Baking day'],
+      ['SWIM', 'Swimming lessons'],
+      ['BERRY', 'Berries of summer'],
+      ['GLASS', 'Glasses on a shelf'],
+      ['SPEEDS', 'Speed limits'],
+      ['TOMATOES', 'Tomato sauce'],
+      ['PAINTED', 'Painting tools'],
+    ])('catches %s under %s', (answer, theme) => {
+      expect(leaksAnswerForms(answer, theme)).toBe(true)
+    })
+
+    it.each([
+      // Below three letters SEED and SEAS would meet at S.
+      ['SEED', 'Seas of the world'],
+      ['WATER', 'Watts and volts'],
+      ['KETTLE', 'Kitchen tools'],
+      // The leak floor and function words carry over from leaksAnswerTokens.
+      ['THESE', 'This and that'],
+    ])('lets %s through under %s', (answer, theme) => {
+      expect(leaksAnswerForms(answer, theme)).toBe(false)
+    })
   })
 
   describe('collapse', () => {

@@ -148,10 +148,10 @@ describe('anagram-sets', () => {
       expect(batch.setsDiscardedByReason[reason as 'shape']).toEqual(1)
     })
 
-    it('drops a set whose theme names one of its own answers', async () => {
+    it('drops a set whose theme names one of its own answers, in any regular form', async () => {
       jest
         .mocked(invokeModel)
-        .mockResolvedValueOnce({ sets: [set('Kettle and friends'), set('Weather', WORDS)] } as never)
+        .mockResolvedValueOnce({ sets: [set('Kettles and friends'), set('Weather', WORDS)] } as never)
 
       const batch = await fetchAnagramSets(3, [], [], fixedRandom)
 

@@ -94,6 +94,50 @@ export const leaksAnswerTokens = (answer: string, prose: string): boolean => {
   return tokenize(prose).some((token) => leaky.has(token))
 }
 
+// Endings removed to reach a token's stems. A list rather than a stemmer: total over these suffixes
+// and not over English. -ER stays out because it joins unrelated words (WATER, WATT).
+const INFLECTIONS: [suffix: string, replacement: string][] = [
+  ['IES', 'Y'],
+  ['ING', ''],
+  ['ED', ''],
+  ['ES', ''],
+  ['S', ''],
+]
+
+// Three letters, below the leak floor, so BAKE and BAKING meet at BAK; below three, SEED and SEAS
+// would meet at S.
+const MIN_STEM_LENGTH = 3
+
+// A silent E and a doubled final consonant are dropped, so BAKE meets BAKING and SWIM meets
+// SWIMMING.
+const canonicalStem = (stem: string): string => stem.replace(/E$/, '').replace(/([B-DF-HJ-NP-TV-Z])\1$/, '$1')
+
+// Every candidate stem rather than one: SPEED strips -ED to SPE, and only the unstripped SPEED meets
+// SPEEDS.
+const stemsOf = (token: string): string[] =>
+  [
+    token,
+    ...INFLECTIONS.filter(([suffix]) => token.endsWith(suffix)).map(
+      ([suffix, replacement]) => token.slice(0, -suffix.length) + replacement,
+    ),
+  ]
+    .map(canonicalStem)
+    .filter((stem) => stem.length >= MIN_STEM_LENGTH)
+
+/**
+ * leaksAnswerTokens, but a token also leaks through a regular inflection of it: DEMOLISH under
+ * "Demolishing things", KETTLE under "Kettles". For a single-word answer shown beside its theme,
+ * where any form of the word on screen gives it away.
+ */
+export const leaksAnswerForms = (answer: string, prose: string): boolean => {
+  const leaky = new Set(
+    tokenize(answer)
+      .filter((token) => token.length >= MIN_LEAK_TOKEN_LENGTH && !FUNCTION_WORDS.has(token))
+      .flatMap(stemsOf),
+  )
+  return tokenize(prose).some((token) => stemsOf(token).some((stem) => leaky.has(stem)))
+}
+
 // Distinctness compares prose, so whitespace is collapsed rather than discarded as normalizeAnswer
 // would: that is right for a one-phrase answer and wrong for a sentence.
 export const collapse = (text: string): string =>

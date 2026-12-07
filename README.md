@@ -69,6 +69,8 @@ which points at the local layer. A variable already set in your shell, such as `
 overrides the file:
 
 ```bash
+ANAGRAM_THEME_HISTORY_DAYS=365
+ANAGRAM_WORD_HISTORY_DAYS=90
 AWS_REGION=us-east-1
 CRYPTOGRAM_AUTHOR_HISTORY_DAYS=45
 DEBUG_LOGGING=false

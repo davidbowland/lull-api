@@ -41,8 +41,9 @@ const nearestFirst = <T extends { date?: PackDate }>(packs: T[], origin: PackDat
   })
 
 // UNBOUNDED ON PURPOSE. Each list is the complete set of answers the model may not choose, and the
-// same list drives the code-side reject. The dedupe window in days (PHRASE_HISTORY_DAYS) is the
-// bound; capping the list as well hides exactly the far-back answers the model drifts back to.
+// same list drives the code-side reject. The dedupe window in days (PHRASE_HISTORY_DAYS, or a
+// narrower per-unit window read inside it) is the bound; capping the list as well hides exactly the
+// far-back answers the model drifts back to.
 // Repeats are collapsed, since the archive already holds some.
 const unique = (values: string[]): string[] => [...new Set(values)]
 
@@ -129,22 +130,22 @@ export const recentCryptogramAnswers = (packs: { date?: PackDate; puzzles: Puzzl
   gatedCryptogramAnswers(packs, origin)
 
 /**
- * The same answers from packs within `days` of `origin`, either side, since the window may
- * already hold later dates. A pack with no date counts as near: this feeds a ration, and a ration
- * that cannot tell fails closed.
+ * The packs within `days` of `origin`, either side, since the window may already hold later dates.
+ * A pack with no date counts as near, so a reader that cannot tell fails closed. A NaN `days`
+ * matches no dated pack: a caller reading it from the environment must check it first.
  */
+export const packsNear = <T extends { date?: PackDate }>(packs: T[], origin: PackDate, days: number): T[] =>
+  packs.filter((pack) => pack.date === undefined || packDateDistance(pack.date, origin) <= days)
+
+/** The same answers from packs within `days` of `origin`; see packsNear. */
 export const recentCryptogramAnswersNear = (
   packs: { date?: PackDate; puzzles: Puzzle[] }[],
   origin: PackDate,
   days: number,
-): string[] =>
-  gatedCryptogramAnswers(
-    packs.filter((pack) => pack.date === undefined || packDateDistance(pack.date, origin) <= days),
-    origin,
-  )
+): string[] => gatedCryptogramAnswers(packsNear(packs, origin, days), origin)
 
-// Themed Anagrams keeps two repeat units: a theme reused with different words is a different
-// puzzle, but one word appearing twice is a repeat a player notices.
+// Themed Anagrams keeps two repeat units, each with its own window: a repeated theme is what a
+// player notices, while a word may return sooner under a different theme.
 
 // Restated rather than imported from services/anagram-sets.ts, for the reason MAX_ANSWER_LENGTH is.
 const MAX_THEME_LENGTH = 40

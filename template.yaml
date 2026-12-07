@@ -715,6 +715,10 @@ Resources:
           DYNAMODB_PROMPTS_TABLE_NAME: !Ref PromptsTable
           # Days either side of a pack date a cryptogram author stays off limits.
           CRYPTOGRAM_AUTHOR_HISTORY_DAYS: 45
+          # Days either side of a pack date a themed-anagrams theme, and separately a word, stays off
+          # limits. Both must stay within PHRASE_HISTORY_DAYS, the window actually loaded.
+          ANAGRAM_THEME_HISTORY_DAYS: 365
+          ANAGRAM_WORD_HISTORY_DAYS: 90
           # NOT phrase-only, whatever the name suggests, and omitting it FAILS SILENTLY in exactly the
           # shape PHRASE_HISTORY_DAYS does below. Themed Anagrams seeds its prompt with a random
           # sample of nouns, and that seeding is load-bearing rather than decorative: an unseeded
@@ -740,8 +744,8 @@ Resources:
           # readable log line rather than a silent short pack, because getPromptById has a named
           # error.
           LLM_ANAGRAM_PROMPT_ID: create-anagram-sets
-          # The type's second call: it removes words that miss the theme or break the set's form,
-          # which no word gate can see. Absent, reviewAnagramSets logErrors and ships the batch
+          # The type's second call: it removes words that miss the theme, break the set's form or
+          # are unknown to an ordinary player, which no word gate can see. Absent, reviewAnagramSets logErrors and ships the batch
           # unreviewed, so the alarm is the only sign it is missing.
           LLM_ANAGRAM_REVIEW_PROMPT_ID: review-anagram-sets
           LLM_CRYPTOGRAM_PROMPT_ID: create-cryptogram-sentences

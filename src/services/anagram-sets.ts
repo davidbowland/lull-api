@@ -13,7 +13,7 @@ import {
 import { normalizeAnswer } from '../rules/normalize-answer'
 import { ToolSchema } from '../types'
 import { log, logError } from '../utils/logging'
-import { leaksAnswerTokens, passesStringGates } from '../utils/model-output-checks'
+import { leaksAnswerForms, passesStringGates } from '../utils/model-output-checks'
 import { getRandomSample } from '../utils/random-sample'
 import { requestBatch } from './model-batch'
 
@@ -271,10 +271,9 @@ export const fetchAnagramSets = async (
     }
 
     // Once, here, over the words that SURVIVED: running it in the theme pass would measure it
-    // against words about to be dropped. Two known limits, both pushed into the tool description
-    // rather than a type-local token rule that can drift: FUNCTION_WORDS exempts tokens
-    // regardless of length, and there is no stemming, so "Kettles..." against KETTLE passes.
-    if (admitted.some((word) => leaksAnswerTokens(word, candidate.theme))) {
+    // against words about to be dropped. Regular inflections are matched, so "Kettles..." against
+    // KETTLE is caught; an irregular form ("Mice" against MOUSE) is left to the prompt's rule.
+    if (admitted.some((word) => leaksAnswerForms(word, candidate.theme))) {
       setsDiscardedByReason.themeLeak += 1
       log('Rejected an anagram set', { reason: 'themeLeak', theme: candidate.theme })
       return undefined

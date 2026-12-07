@@ -10,8 +10,9 @@ import { WORDS_PER_PUZZLE } from './words'
 
 /**
  * The second model call this type makes, and the only check on what code cannot see: whether every
- * word belongs to its theme, and whether the words agree in form and kind. The gates in words.ts
- * prove each word is a scramble-safe English word; nothing there can tell BURGLAR from ROBBERY.
+ * word belongs to its theme, whether the words agree in form and kind, and whether an ordinary
+ * player knows them. The gates in words.ts prove each word is a scramble-safe English word; nothing
+ * there can tell BURGLAR from ROBBERY, or MAINSAIL from HALYARD.
  *
  * AFTER the word gates, never before, and over every admitted word rather than the four that would
  * ship: a set usually arrives with more than four, so removing the odd word out lets the next one
@@ -155,7 +156,7 @@ const applyVerdicts = (
 }
 
 /**
- * Audits gated sets and returns the ones worth shipping, with off-form and off-theme words removed.
+ * Audits gated sets and returns the ones worth shipping, with off-form, off-theme and unfamiliar words removed.
  *
  * Catches its own errors and returns its input unchanged, as reviewClues does: the word gates still
  * ran, and losing the night to an unreachable reviewer costs more than shipping unreviewed sets.

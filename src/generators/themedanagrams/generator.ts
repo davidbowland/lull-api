@@ -1,9 +1,10 @@
 import { randomBytes } from 'node:crypto'
 
+import { anagramThemeHistoryDays, anagramWordHistoryDays } from '../../config'
 import { AnagramSet, fetchAnagramSets } from '../../services/anagram-sets'
 import { AnagramEntry, Candidate, Difficulty, ModelGenerator, PackDate, Puzzle, ThemedAnagramsData } from '../../types'
-import { recentAnagramWords, recentThemes } from '../../utils/exclusions'
-import { log } from '../../utils/logging'
+import { packsNear, recentAnagramWords, recentThemes } from '../../utils/exclusions'
+import { log, logError } from '../../utils/logging'
 import { themedAnagramsContribution } from './contribution'
 import { sortedLetters } from './letters'
 import { reviewAnagramSets } from './review'
@@ -119,19 +120,38 @@ const toCandidate = (set: AnagramSet, difficulties: Difficulty[], random: () => 
 }
 
 /**
- * One Bedrock call, gated per set and per word, reviewed for theme fit and agreement in a second
- * call, then scrambled per difficulty in code. `recent` is
- * the recent packs, not a pre-flattened exclusion list: this type has two repeat units, theme and
- * words, and flattening them makes them indistinguishable to the dedupe.
+ * An unset or negative window falls back to every pack loaded rather than to none: NaN or a
+ * negative number matches no dated pack in packsNear, so passing it through would lift every ban
+ * without a word.
+ */
+const historyDays = (name: string, days: number): number => {
+  if (Number.isFinite(days) && days >= 0) {
+    return days
+  }
+  logError(`${name} is not a non-negative number; excluding every loaded pack`, { [name]: days })
+  return Infinity
+}
+
+/**
+ * One Bedrock call, gated per set and per word, reviewed for theme fit, agreement and familiarity in
+ * a second call, then scrambled per difficulty in code. `recent` is the recent packs, not a
+ * pre-flattened exclusion list: this type has two repeat units, theme and words, each with its own
+ * window, and flattening them makes them indistinguishable to the dedupe.
  */
 const fetchCandidates = async (
   count: number,
-  recent: { puzzles: Puzzle[] }[],
+  recent: { date?: PackDate; puzzles: Puzzle[] }[],
   origin: PackDate,
   random: () => number = Math.random,
 ): Promise<Candidate<ThemedAnagramsData>[]> => {
-  const themes = recentThemes(recent, origin)
-  const words = recentAnagramWords(recent, origin)
+  const themes = recentThemes(
+    packsNear(recent, origin, historyDays('ANAGRAM_THEME_HISTORY_DAYS', anagramThemeHistoryDays)),
+    origin,
+  )
+  const words = recentAnagramWords(
+    packsNear(recent, origin, historyDays('ANAGRAM_WORD_HISTORY_DAYS', anagramWordHistoryDays)),
+    origin,
+  )
   const batch = await fetchAnagramSets(count, themes, words, random)
   const reviewed = await reviewAnagramSets(batch.sets)
 

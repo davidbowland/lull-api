@@ -70,7 +70,7 @@ describe('themedAnagramsGenerator', () => {
       )
       jest.mocked(reviewAnagramSets).mockResolvedValueOnce([{ theme: 'Kitchen tools', words: WORDS.slice(1) }])
 
-      const candidates = await themedAnagramsGenerator.fetchCandidates(3, emptyPacks, seededRandom(9))
+      const candidates = await themedAnagramsGenerator.fetchCandidates(3, emptyPacks, '2026-09-02', seededRandom(9))
       const puzzle = await candidates[0].build('2026-09-02', 3, () => 'abcd1234')
 
       expect(candidates).toHaveLength(1)
@@ -106,7 +106,7 @@ describe('themedAnagramsGenerator', () => {
         },
       ]
 
-      await themedAnagramsGenerator.fetchCandidates(3, recent)
+      await themedAnagramsGenerator.fetchCandidates(3, recent, '2026-09-02')
 
       expect(jest.mocked(fetchAnagramSets)).toHaveBeenCalledWith(
         3,
@@ -116,8 +116,84 @@ describe('themedAnagramsGenerator', () => {
       )
     })
 
+    describe('history windows', () => {
+      const packOn = (date: string, theme: string, answer: string): Pack => ({
+        complete: true,
+        date,
+        puzzles: [
+          {
+            data: { entries: [{ answer, scrambles: [answer.split('').reverse().join('')] }], theme },
+            difficulty: 3,
+            estimatedSeconds: 90,
+            id: `${date}:themedanagrams:abcd1234`,
+            type: 'themedanagrams',
+          },
+        ],
+      })
+
+      // ANAGRAM_WORD_HISTORY_DAYS is 90 and ANAGRAM_THEME_HISTORY_DAYS is 365 in the test environment.
+      const recent: Pack[] = [
+        packOn('2026-09-12', 'Weather', 'THUNDER'),
+        // Exactly 90 days after: the window is inclusive.
+        packOn('2026-12-11', 'Hot drinks', 'ESPRESSO'),
+        // 91 days before: past the word window, inside the theme window.
+        packOn('2026-06-13', 'Kitchen tools', 'KETTLE'),
+        // 366 days before: past both.
+        packOn('2025-09-11', 'Garden birds', 'SPARROW'),
+      ]
+
+      it('bans a word for 90 days and a theme for 365', async () => {
+        await themedAnagramsGenerator.fetchCandidates(3, recent, '2026-09-12', seededRandom(9))
+
+        expect(jest.mocked(fetchAnagramSets)).toHaveBeenCalledWith(
+          3,
+          ['Weather', 'Hot drinks', 'Kitchen tools'],
+          ['THUNDER', 'ESPRESSO'],
+          expect.any(Function),
+        )
+      })
+
+      // The argument of fetchAnagramSets each window feeds: themes second, words third.
+      describe.each([
+        ['ANAGRAM_THEME_HISTORY_DAYS', '', 1],
+        ['ANAGRAM_WORD_HISTORY_DAYS', '', 2],
+        ['ANAGRAM_THEME_HISTORY_DAYS', '-90', 1],
+        ['ANAGRAM_WORD_HISTORY_DAYS', '-90', 2],
+      ])('with %s set to "%s"', (variable, value, argument) => {
+        const original = process.env[variable]
+
+        beforeAll(() => {
+          process.env[variable] = value
+          jest.resetModules()
+          const sets = require('../../../../src/services/anagram-sets')
+          const review = require('../../../../src/generators/themedanagrams/review')
+          jest.mocked(sets.fetchAnagramSets).mockResolvedValue(batch([]) as never)
+          jest.mocked(review.reviewAnagramSets).mockResolvedValue([] as never)
+        })
+
+        afterAll(() => {
+          process.env[variable] = original
+          jest.resetModules()
+        })
+
+        it('logs an error and excludes every loaded pack for that unit', async () => {
+          const generator = require('../../../../src/generators/themedanagrams/generator')
+          const sets = require('../../../../src/services/anagram-sets')
+          const logging = require('../../../../src/utils/logging')
+
+          await generator.themedAnagramsGenerator.fetchCandidates(3, recent, '2026-09-12', seededRandom(9))
+
+          expect(jest.mocked(logging.logError)).toHaveBeenCalledWith(
+            `${variable} is not a non-negative number; excluding every loaded pack`,
+            expect.anything(),
+          )
+          expect(jest.mocked(sets.fetchAnagramSets).mock.calls[0][argument]).toHaveLength(4)
+        })
+      })
+    })
+
     it('lists every declared difficulty the set can carry', async () => {
-      const [candidate] = await themedAnagramsGenerator.fetchCandidates(3, emptyPacks, seededRandom(9))
+      const [candidate] = await themedAnagramsGenerator.fetchCandidates(3, emptyPacks, '2026-09-02', seededRandom(9))
 
       expect(candidate.usableAt).toStrictEqual([1, 3, 4])
     })
@@ -126,11 +202,13 @@ describe('themedAnagramsGenerator', () => {
       // One word, so no band reaches four entries -- the only case that produces no candidate at all.
       jest.mocked(fetchAnagramSets).mockResolvedValueOnce(batch([{ theme: 'Odds', words: ['ROBOT'] }]) as never)
 
-      expect(await themedAnagramsGenerator.fetchCandidates(3, emptyPacks, seededRandom(9))).toStrictEqual([])
+      expect(await themedAnagramsGenerator.fetchCandidates(3, emptyPacks, '2026-09-02', seededRandom(9))).toStrictEqual(
+        [],
+      )
     })
 
     it('logs one line naming every gate, every set reason and the usable count per band', async () => {
-      await themedAnagramsGenerator.fetchCandidates(3, emptyPacks, seededRandom(9))
+      await themedAnagramsGenerator.fetchCandidates(3, emptyPacks, '2026-09-02', seededRandom(9))
 
       expect(jest.mocked(log)).toHaveBeenCalledWith('Anagram set pool spent', {
         droppedByGate: expect.objectContaining({ notUnique: 2 }),
@@ -150,7 +228,7 @@ describe('themedAnagramsGenerator', () => {
     // and one where a quarter got 1, which want opposite fixes. Zero buckets stay present so "no
     // entry got 1" cannot read as "nobody looked". Seeded: one set, three bands, four entries = 12.
     it('logs how many scrambles each entry got, with every bucket present', async () => {
-      await themedAnagramsGenerator.fetchCandidates(3, emptyPacks, seededRandom(9))
+      await themedAnagramsGenerator.fetchCandidates(3, emptyPacks, '2026-09-02', seededRandom(9))
 
       const { scramblesPerEntry } = jest
         .mocked(log)
@@ -165,7 +243,7 @@ describe('themedAnagramsGenerator', () => {
 
   describe('build', () => {
     const buildAt = async (difficulty: Difficulty) => {
-      const [candidate] = await themedAnagramsGenerator.fetchCandidates(3, emptyPacks, seededRandom(9))
+      const [candidate] = await themedAnagramsGenerator.fetchCandidates(3, emptyPacks, '2026-09-02', seededRandom(9))
       return candidate.build('2026-09-02', difficulty, () => 'abcd1234')
     }
 
@@ -225,7 +303,7 @@ describe('themedAnagramsGenerator', () => {
     // An assertion rather than a gate: mismatched letters mean the redraw loop is broken, and a gate
     // would quietly ship an unsolvable board. Doctored through the first build's cached entry array.
     it('throws when an entry is doctored so its scramble is not a permutation', async () => {
-      const [candidate] = await themedAnagramsGenerator.fetchCandidates(3, emptyPacks, seededRandom(9))
+      const [candidate] = await themedAnagramsGenerator.fetchCandidates(3, emptyPacks, '2026-09-02', seededRandom(9))
       const puzzle = await candidate.build('2026-09-02', 3)
       const data = puzzle.data as ThemedAnagramsData
       data.entries[0].scrambles[0] = 'XXXXXX'
@@ -236,7 +314,7 @@ describe('themedAnagramsGenerator', () => {
     // Watched red against an assertion that checks scrambles[0] and stops. The length precondition
     // stops this passing vacuously when the last member is also the first.
     it('throws when a doctored scramble is not the first one in its entry', async () => {
-      const [candidate] = await themedAnagramsGenerator.fetchCandidates(3, emptyPacks, seededRandom(9))
+      const [candidate] = await themedAnagramsGenerator.fetchCandidates(3, emptyPacks, '2026-09-02', seededRandom(9))
       const puzzle = await candidate.build('2026-09-02', 3)
       const data = puzzle.data as ThemedAnagramsData
       const { scrambles } = data.entries[0]

@@ -53,6 +53,15 @@ export const inspirationVerbsCount = parseInt(process.env.INSPIRATION_VERBS_COUN
 // Read from the packs PHRASE_HISTORY_DAYS loads, so it is capped by that window.
 export const cryptogramAuthorHistoryDays = parseInt(process.env.CRYPTOGRAM_AUTHOR_HISTORY_DAYS as string, 10)
 
+// Themed Anagrams
+
+// Two windows because the two repeat units cost different things. A repeated theme is what a
+// player notices; a repeated word under a new theme is not, while every banned word is listed in
+// the prompt and pushes the model past everyday vocabulary. Both are read from the packs
+// PHRASE_HISTORY_DAYS loads, so neither can exceed it.
+export const anagramThemeHistoryDays = parseInt(process.env.ANAGRAM_THEME_HISTORY_DAYS as string, 10)
+export const anagramWordHistoryDays = parseInt(process.env.ANAGRAM_WORD_HISTORY_DAYS as string, 10)
+
 // Phrazle
 
 // The directory the guess dictionary lives in, not a file: a two-version overlap ships two lists,

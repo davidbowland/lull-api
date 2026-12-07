@@ -27,6 +27,11 @@ process.env.INSPIRATION_VERBS_COUNT = '8'
 
 process.env.CRYPTOGRAM_AUTHOR_HISTORY_DAYS = '45'
 
+// Themed Anagrams
+
+process.env.ANAGRAM_THEME_HISTORY_DAYS = '365'
+process.env.ANAGRAM_WORD_HISTORY_DAYS = '90'
+
 // Phrazle
 //
 // THE INTEGRATION SEAM for the guess dictionary, and the only one there is: isUsablePhrase calls
