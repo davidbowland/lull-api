@@ -107,7 +107,7 @@ Resources:
       # THE RATE IS THE DIMENSION THAT COSTS MONEY, because this route's cost is EGRESS rather
       # than a table read and it is the only large unauthenticated payload in the stack:
       # 483,492 base64 bytes per call, which API Gateway decodes to 362,617 on the wire. At the
-      # inherited 25 rps that is 12.09 MB/s and 1,045 GB/day of egress from a route with no
+      # inherited 25 rps that is 12.09 MB/s and 1,044 GB/day of egress from a route with no
       # signal other than the bill. At 2 rps it is 967 KB/s and 84 GB/day -- and still 172,800
       # fetches a day against a design that models a handful a month. A usage assumption is not
       # a control; this is the control.
@@ -264,7 +264,7 @@ Resources:
       Runtime: nodejs24.x
       Architectures:
         - x86_64
-      # CPU scales with memory, and this function gzips 1.22 MB on a cold start -- measured at ~76 ms
+      # CPU scales with memory, and this function gzips 1.22 MB on a cold start -- measured at ~77 ms
       # at level 9. It answers from a memo thereafter, so the cost is per version per cold container
       # rather than per request.
       MemorySize: 1536
