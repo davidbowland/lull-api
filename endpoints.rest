@@ -198,7 +198,7 @@ GET https://{{lull-api-host}}/v1/packs/2026-08-21 HTTP/1.1
 # list, derive them from `answer`.
 #
 # A TRAILING `*` MARKS A FAMILIAR WORD, such as `ELEPHANT*`: one a player may be given as a
-# suggestion. STRIP IT BEFORE CHECKING A GUESS, or every marked word is refused. 4,521 words are
+# suggestion. STRIP IT BEFORE CHECKING A GUESS, or every marked word is refused. 4,441 words are
 # marked, all of 7 to 9 letters. An unmarked word is just as valid a guess, so a client with no use
 # for suggestions can drop the marks. Familiarity is the SUBTLEX count in Brysbaert, Warriner and
 # Kuperman (2014), https://doi.org/10.3758/s13428-013-0403-5, used and modified under CC BY 4.0.
