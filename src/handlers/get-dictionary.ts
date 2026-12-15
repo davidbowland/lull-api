@@ -15,7 +15,7 @@ import status from '../utils/status'
 
 // Level 9, once per version. `readDictionary` memoizes the bytes and this memoizes the gzip, so a
 // warm container answers from memory and a cold one pays the compression on 1.22 MB. Measured on
-// v2: level 9 is 362,691 bytes at ~77 ms, level 6 is 362,683 bytes at ~50 ms. Left at 9, because
+// v2: level 9 is 362,617 bytes at ~77 ms, level 6 is 362,609 bytes at ~50 ms. Left at 9, because
 // the number to change first is whether the gzip is computed per request.
 const compressed = new Map<DictionaryVersion, Buffer>()
 
@@ -61,7 +61,7 @@ export const getDictionaryHandler = async (
 
   try {
     // base64 because the body is binary. API Gateway decodes isBase64Encoded before responding, so
-    // the client receives the 362,691 gzipped bytes rather than the 483,588 encoded ones.
+    // the client receives the 362,617 gzipped bytes rather than the 483,492 encoded ones.
     return {
       ...status.OK,
       body: gzipFor(version).toString('base64'),

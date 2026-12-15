@@ -19,8 +19,8 @@ const contents = readFileSync(join(ASSET_DIRECTORY, 'v1.txt'), 'utf8')
 const words = contents.split('\n').filter(Boolean)
 
 const V2_WORDS = 140_826
-const V2_FAMILIAR_WORDS = 4_441
-const V2_DIGEST = '655191487204099a477c1cfa18824779382bcbb6c75a9bbb53b96ff1127a7573'
+const V2_FAMILIAR_WORDS = 4_440
+const V2_DIGEST = '35d339588ec3be8dac6631baa6fa0f15baea5ab29fc882738d4f3689ba72f5ff'
 
 const v2Contents = readFileSync(join(ASSET_DIRECTORY, 'v2.txt'), 'utf8')
 const v2Lines = v2Contents.split('\n').filter(Boolean)

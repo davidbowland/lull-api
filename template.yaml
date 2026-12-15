@@ -106,7 +106,7 @@ Resources:
       #
       # THE RATE IS THE DIMENSION THAT COSTS MONEY, because this route's cost is EGRESS rather
       # than a table read and it is the only large unauthenticated payload in the stack:
-      # 483,588 base64 bytes per call, which API Gateway decodes to 362,691 on the wire. At the
+      # 483,492 base64 bytes per call, which API Gateway decodes to 362,617 on the wire. At the
       # inherited 25 rps that is 12.09 MB/s and 1,045 GB/day of egress from a route with no
       # signal other than the bill. At 2 rps it is 967 KB/s and 84 GB/day -- and still 172,800
       # fetches a day against a design that models a handful a month. A usage assumption is not
@@ -452,7 +452,7 @@ Resources:
   # claimPackGeneration rather than by the clock.
   # Phrazle's guess dictionary, one file per served version, uppercase, one word per line, sorted.
   # v2.txt is every ENABLE entry of two to eleven letters minus the charged terms, with a trailing *
-  # on each familiar word -- 140,826 words, 1,283,715 bytes. scripts/build-dictionary.ts derives it
+  # on each familiar word -- 140,826 words, 1,283,634 bytes. scripts/build-dictionary.ts derives it
   # and its `--check` re-derives it on every CI run. v1.txt is frozen and kept for devices still on
   # an older app; its digest is pinned in dictionary-asset.test.ts.
   #

@@ -156,7 +156,7 @@ export const buildDictionary = (check: boolean): DictionarySummary => {
     const committed = readFileSync(OUTPUT_PATH, 'utf8')
     if (committed !== rendered) {
       throw new Error(
-        `${OUTPUT_PATH} is not what scripts/build-dictionary.ts derives from scripts/data. Run \`npm run build-dictionary\` and commit the result.`,
+        `${OUTPUT_PATH} is not what scripts/build-dictionary.ts derives from scripts/data. If this version has never been deployed, run \`npm run build-dictionary\` and commit the result. If it has, devices hold it for a year: publish a new version instead.`,
       )
     }
     return summary

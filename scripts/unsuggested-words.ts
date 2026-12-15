@@ -69,6 +69,7 @@ export const unsuggestedWords: ReadonlySet<string> = new Set([
   'SADISTIC',
   'SATANIC',
   'SCHMUCK',
+  'SCREWED',
   'SCREWING',
   'SEDUCTION',
   'SENSUAL',
