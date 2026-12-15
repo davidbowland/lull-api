@@ -14,7 +14,8 @@ const mockRead = jest.fn()
 describe('the dictionary version constants', () => {
   // THE ASSERTION THAT CATCHES A BUMP THAT FORGOT ONE OF THE THREE. Three constants with three jobs
   // -- what the generator validates against, what a fresh client is told to fetch, and what the route
-  // will serve -- and the superset invariant is what links them. A core or a client version outside
+  // will serve -- and every served version must contain the core's words, which
+  // dictionary-asset.test.ts proves over the shipped files. A core or a client version outside
   // the allow-list is a version the route 400s while the generator still validates against it.
   it('serves both the core version and the version a fresh client fetches', () => {
     expect(DICTIONARY_VERSIONS).toContain(DICTIONARY_CORE_VERSION)
@@ -35,6 +36,7 @@ describe('the dictionary version constants', () => {
 describe('isDictionaryVersion', () => {
   it('accepts a served version', () => {
     expect(isDictionaryVersion('v1')).toBe(true)
+    expect(isDictionaryVersion('v2')).toBe(true)
   })
 
   it('rejects an unserved version', () => {
@@ -118,6 +120,13 @@ describe('getDictionary', () => {
     expect(getDictionary('v1', mockRead).has('')).toBe(false)
   })
 
+  it('accepts a marked word without its mark', () => {
+    resetDictionaryCache()
+    mockRead.mockReturnValue('ELEPHANT*\nTOE\n')
+
+    expect([...getDictionary('v2', mockRead)]).toStrictEqual(['ELEPHANT', 'TOE'])
+  })
+
   it('memoizes the set per version', () => {
     setup()
 
@@ -146,6 +155,8 @@ describe('getDictionary', () => {
 
     expect(dictionary.has('TOE')).toBe(true)
     expect(dictionary.has('HOLD')).toBe(true)
+    // Marked familiar in the fixture.
+    expect(dictionary.has('WEATHER')).toBe(true)
     // Case-sensitive, expecting canonical words. A lookup that lowercased first would be a second
     // normalization rule.
     expect(dictionary.has('toe')).toBe(false)

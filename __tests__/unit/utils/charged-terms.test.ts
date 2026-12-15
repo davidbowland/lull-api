@@ -85,6 +85,10 @@ describe('charged-terms', () => {
       },
     )
 
+    it.each(['TIT', 'TITS', 'BUGGERY', 'GIMPY', 'PISSER', 'PORNY'])('covers %s, which the dictionary holds', (word) => {
+      expect(chargedTerms.has(word)).toBe(true)
+    })
+
     // Deliberate omissions, pinned so they read as decisions rather than gaps: matching is
     // whole-token, so every entry costs the ordinary English word that spells it. Adding one is a
     // decision, and the red row is the prompt to say why.

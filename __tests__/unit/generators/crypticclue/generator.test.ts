@@ -18,7 +18,7 @@ jest.mock('@generators/crypticclue/answers', () => ({
   drawAnswers: jest.fn(),
 }))
 
-// The 152,206-entry membership slice replaced with the words these fixtures use; the oracle has its
+// The 152,180-entry membership slice replaced with the words these fixtures use; the oracle has its
 // own asset test. Verify steps 12 and 12b run the lexicon over every cue token, every part text and
 // every non-connective definition token, so a word missing here reads as a dropped candidate.
 jest.mock('../../../../src/generators/crypticclue/data/known-words', () => ({

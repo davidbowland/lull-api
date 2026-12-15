@@ -2883,7 +2883,6 @@ export const nouns: string[] = [
   'tinfoil',
   'tinsel',
   'tissue',
-  'tit',
   'titanium',
   'toad',
   'toadstool',

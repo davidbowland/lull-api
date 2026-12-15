@@ -1,3 +1,4 @@
+import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 
 import { resetDictionaryCache } from '@generators/phrazle/dictionary'
@@ -26,23 +27,33 @@ const setup = (): void => {
 }
 
 describe('getDictionaryHandler', () => {
-  it('serves the committed list for a known version', async () => {
+  // The whole file, familiar marks included: the client reads them, so the route must not strip them.
+  it.each(['v1', 'v2'])('serves the %s list byte for byte', async (version) => {
     setup()
+    const committed = fs.readFileSync(join(process.env.DICTIONARY_PATH as string, `${version}.txt`), 'utf8')
 
-    const result = await getDictionaryHandler(eventFor('v1'))
+    const result = await getDictionaryHandler(eventFor(version))
 
     expect((result as { statusCode: number }).statusCode).toEqual(200)
     // Round-tripped rather than asserted by length: a body that gunzips to the wrong thing is the
     // failure a byte count cannot see.
-    expect(gunzipSync(Buffer.from(bodyOf(result), 'base64')).toString('utf8')).toContain('TOE\n')
+    expect(gunzipSync(Buffer.from(bodyOf(result), 'base64')).toString('utf8')).toEqual(committed)
+  })
+
+  it('keeps the mark on a familiar word', async () => {
+    setup()
+
+    const body = bodyOf(await getDictionaryHandler(eventFor('v2')))
+
+    expect(gunzipSync(Buffer.from(body, 'base64')).toString('utf8').split('\n')).toContain('WEATHER*')
   })
 
   it('declares gzip, plain text and an immutable year', async () => {
     setup()
 
     expect(headersOf(await getDictionaryHandler(eventFor('v1')))).toStrictEqual({
-      // Safe because the VERSION IS IN THE URL: /dictionary/v2 is a different resource rather than a
-      // cache-busting problem.
+      // Safe because the VERSION IS IN THE URL: a new list is a new resource rather than
+      // a cache-busting problem.
       'cache-control': 'public, max-age=31536000, immutable',
       'content-encoding': 'gzip',
       'content-type': 'text/plain',
@@ -59,7 +70,7 @@ describe('getDictionaryHandler', () => {
     )
   })
 
-  // Once per version. The route's own cost is a cold-start gzip of 366KB; a warm container that
+  // Once per version. The route's own cost is a cold-start gzip of 1.22 MB; a warm container that
   // recompressed on every call would pay it on a route the design models as a handful of fetches a
   // month.
   it('compresses once and serves the memo thereafter', async () => {

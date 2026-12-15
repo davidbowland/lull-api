@@ -106,9 +106,9 @@ Resources:
       #
       # THE RATE IS THE DIMENSION THAT COSTS MONEY, because this route's cost is EGRESS rather
       # than a table read and it is the only large unauthenticated payload in the stack:
-      # 479,404 base64 bytes per call, which API Gateway decodes to 359,553 on the wire. At the
-      # inherited 25 rps that is 11.99 MB/s and 1,036 GB/day of egress from a route with no
-      # signal other than the bill. At 2 rps it is 959 KB/s and 83 GB/day -- and still 172,800
+      # 483,588 base64 bytes per call, which API Gateway decodes to 362,691 on the wire. At the
+      # inherited 25 rps that is 12.09 MB/s and 1,045 GB/day of egress from a route with no
+      # signal other than the bill. At 2 rps it is 967 KB/s and 84 GB/day -- and still 172,800
       # fetches a day against a design that models a handful a month. A usage assumption is not
       # a control; this is the control.
       #
@@ -116,9 +116,8 @@ Resources:
       # per-client identity permits if it runs flat out for 24 hours, not what it is expected
       # to do: a device fetches once per version and caches.
       #
-      # RE-MEASURE WHEN THE WORD LIST CHANGES -- the bytes above are the gzip of the committed
-      # asset, and the list has already grown once, from 125,645 wire bytes to 359,553 with the
-      # Phrazle floor. Measure it; do not scale a number in a comment.
+      # RE-MEASURE WHEN A VERSION IS ADDED -- the bytes above are the gzip of the committed v2.txt.
+      # Measure it; do not scale a number in a comment.
       #
       # THE BURST IS THE DIMENSION THAT DOES NOT, and it is 25 rather than 5 for a reason that
       # is an availability finding rather than a preference. A 429 here is not a retryable blip:
@@ -266,8 +265,8 @@ Resources:
       Architectures:
         - x86_64
       # CPU scales with memory, and this function gzips 1.22 MB on a cold start -- measured at ~76 ms
-      # at level 9, up from the ~366 KB this said before the word list grew. It answers from a memo
-      # thereafter, so the cost is per cold container rather than per request.
+      # at level 9. It answers from a memo thereafter, so the cost is per version per cold container
+      # rather than per request.
       MemorySize: 1536
       Description: Serve the Phrazle guess dictionary for a version
       # AWSLambdaBasicExecutionRole AND NOTHING ELSE, which is worth stating because every other
@@ -451,9 +450,11 @@ Resources:
   # before the pack it is filling exists, and the request path already provides the second attempt if
   # an invoke or a model call failed -- sooner than a cron could, and rate-limited by
   # claimPackGeneration rather than by the clock.
-  # Phrazle's guess dictionary: every ENABLE entry of three to seven letters, uppercase, one per
-  # line, sorted -- 51,852 words, 366,715 bytes. Derived by scripts/build-dictionary.ts and
-  # re-derived by its `--check` on every CI run.
+  # Phrazle's guess dictionary, one file per served version, uppercase, one word per line, sorted.
+  # v2.txt is every ENABLE entry of two to eleven letters minus the charged terms, with a trailing *
+  # on each familiar word -- 140,826 words, 1,283,715 bytes. scripts/build-dictionary.ts derives it
+  # and its `--check` re-derives it on every CI run. v1.txt is frozen and kept for devices still on
+  # an older app; its digest is pinned in dictionary-asset.test.ts.
   #
   # ATTACHED TO TWO FUNCTIONS AND NOT TO THE THIRD. GetPackByDateFunction does not carry it, so the
   # bytes are not in the public GET's deployment package -- structurally, here at the template,
@@ -484,7 +485,7 @@ Resources:
     Type: AWS::Serverless::LayerVersion
     Properties:
       LayerName: !Sub '${AWS::StackName}-dictionary'
-      Description: Phrazle guess dictionary, ENABLE filtered to 3-7 letters
+      Description: Phrazle guess dictionary, ENABLE filtered to 2-11 letters
       ContentUri: layers/dictionary
       CompatibleRuntimes:
         - nodejs24.x
@@ -582,8 +583,8 @@ Resources:
           PHRASE_HISTORY_DAYS: 550
           # A DIRECTORY, not a file: a two-version dictionary overlap ships two lists, and the
           # version segment is appended only after it has been checked against the served allow-list.
-          # ContentUri: layers/dictionary with the file at layers/dictionary/dictionary/v1.txt
-          # yields /opt/dictionary/v1.txt at runtime.
+          # ContentUri: layers/dictionary with the file at layers/dictionary/dictionary/v2.txt
+          # yields /opt/dictionary/v2.txt at runtime.
           DICTIONARY_PATH: /opt/dictionary
       # Async invocations retry TWICE by default, and this template carried no EventInvokeConfig
       # anywhere -- so a timing-out phrase build has already been costing 3x the Bedrock spend,

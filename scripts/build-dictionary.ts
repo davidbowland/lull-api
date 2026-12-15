@@ -4,20 +4,27 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { MAX_WORD_LETTERS, MIN_WORD_LETTERS } from '../src/generators/phrazle/difficulty'
+import { chargedTerms } from '../src/utils/charged-terms'
+import { Entry, parseEntries, readDataset } from './build-word-lists'
+import { excludedSeeds } from './excluded-seeds'
+import { unsuggestedWords } from './unsuggested-words'
 
-// Derives layers/dictionary/dictionary/v1.txt -- Phrazle's guess dictionary -- from scripts/data/enable.txt,
-// pinned by the committed scripts/data/enable.sha256. Run by hand; `--check` re-derives in memory and
-// exits non-zero when the committed file differs.
+// Derives layers/dictionary/dictionary/v2.txt -- Phrazle's guess dictionary -- from scripts/data/enable.txt,
+// pinned by the committed scripts/data/enable.sha256, and marks its familiar words from the Brysbaert
+// dataset. Run by hand; `--check` re-derives in memory and exits non-zero when the committed file differs.
 //
-// The filter is lossless: a guess word must match one of the answer's per-word lengths, and the structural
-// floor caps an answer word at MIN_WORD_LETTERS..MAX_WORD_LETTERS. v1.txt is served, frozen and additive,
-// so narrowing that floor must not re-derive a narrower file and delete words cached clients already hold.
+// Devices cache a served version for a year under its name, so a served version's bytes never change. Once
+// v2 is deployed, a blocklist, familiarity or length change needs a new version, not a regenerated v2.
+// v1.txt is served from its committed bytes and nothing derives it; dictionary-asset.test.ts pins its digest.
+//
+// The length filter is lossless: a guess word must match one of the answer's per-word lengths, and the
+// structural floor caps an answer word at MIN_WORD_LETTERS..MAX_WORD_LETTERS.
 
 const DATA_DIRECTORY = join(__dirname, 'data')
 
 export const SOURCE_PATH = join(DATA_DIRECTORY, 'enable.txt')
 export const DIGEST_PATH = join(DATA_DIRECTORY, 'enable.sha256')
-export const OUTPUT_PATH = join(__dirname, '..', 'layers', 'dictionary', 'dictionary', 'v1.txt')
+export const OUTPUT_PATH = join(__dirname, '..', 'layers', 'dictionary', 'dictionary', 'v2.txt')
 
 // A floor on committed slice size per band; an empty band is a board that refuses every guess of that
 // word length. 90 rather than a rounder number because ENABLE holds only 96 two-letter words in total.
@@ -26,6 +33,16 @@ export const MIN_WORDS_PER_BAND = 90
 // The committed slice's own length bounds. These must CONTAIN the structural floor's, and may be wider.
 export const DICTIONARY_MIN_WORD_LETTERS = 2
 export const DICTIONARY_MAX_WORD_LETTERS = 11
+
+// The words "Give me a word" may suggest: only slots this long offer it.
+export const FAMILIAR_MIN_LETTERS = 7
+export const FAMILIAR_MAX_LETTERS = 9
+
+// SUBTLEX-US occurrences, out of 51 million words of subtitles. At 50 about 4,500 words qualify.
+export const FAMILIAR_MIN_SUBTLEX = 50
+
+// Follows each familiar word in the file. Outside A-Z, so it cannot be read as part of a word.
+export const FAMILIAR_MARK = '*'
 
 const ENTRY_PATTERN = /^[a-z]+$/
 
@@ -58,8 +75,8 @@ export const readSource = (sourcePath: string = SOURCE_PATH, digestPath: string 
 
 /**
  * Uppercased because everyWordInDictionary is case-sensitive and matches splitPhrase's output; sorted after
- * uppercasing, so the committed order is the order stored. No blocklist filter: this is a membership oracle
- * that must accept any word a player types, and answers are gated upstream by services/phrases.ts.
+ * uppercasing, so the committed order is the order stored. Charged terms are dropped because the board lists
+ * these words to the player; matching is whole-word, so COCKTAIL survives.
  */
 export const deriveWords = (entries: string[]): string[] =>
   [
@@ -71,9 +88,28 @@ export const deriveWords = (entries: string[]): string[] =>
             entry.length <= DICTIONARY_MAX_WORD_LETTERS &&
             ENTRY_PATTERN.test(entry),
         )
-        .map((entry) => entry.toUpperCase()),
+        .map((entry) => entry.toUpperCase())
+        .filter((word) => !chargedTerms.has(word)),
     ),
   ].sort()
+
+/** The members of `words` common enough to suggest to a player, minus those unfit to suggest. */
+export const deriveFamiliarWords = (words: string[], entries: Entry[]): Set<string> => {
+  const common = new Set(
+    entries
+      .filter((entry) => entry.subtlex >= FAMILIAR_MIN_SUBTLEX && !excludedSeeds.has(entry.word.toLowerCase()))
+      .map((entry) => entry.word.toUpperCase()),
+  )
+  return new Set(
+    words.filter(
+      (word) =>
+        word.length >= FAMILIAR_MIN_LETTERS &&
+        word.length <= FAMILIAR_MAX_LETTERS &&
+        common.has(word) &&
+        !unsuggestedWords.has(word),
+    ),
+  )
+}
 
 export const countByBand = (words: string[]): Record<number, number> => {
   const counts: Record<number, number> = {}
@@ -94,40 +130,50 @@ export const assertBandFloor = (counts: Record<number, number>): void => {
 }
 
 /**
+ * One word per line in the order given, with the mark added last so it never affects the sort.
+ *
  * Plain text rather than gzip keeps the asset diffable and hashable; the route gzips at first use.
  * `.prettierignore` carries `layers/`, so `npm run lint` cannot reformat what `--check` compares against.
  */
-export const renderList = (words: string[]): string => `${words.join('\n')}\n`
+export const renderList = (words: string[], familiar: ReadonlySet<string>): string =>
+  words.map((word) => `${word}${familiar.has(word) ? FAMILIAR_MARK : ''}\n`).join('')
 
-export const buildDictionary = (check: boolean): Record<number, number> => {
+export interface DictionarySummary {
+  counts: Record<number, number>
+  familiar: number
+}
+
+export const buildDictionary = (check: boolean): DictionarySummary => {
   assertContainsFloor()
   const words = deriveWords(readSource())
   const counts = countByBand(words)
   assertBandFloor(counts)
 
-  const rendered = renderList(words)
+  const familiar = deriveFamiliarWords(words, parseEntries(readDataset()))
+  const summary = { counts, familiar: familiar.size }
+  const rendered = renderList(words, familiar)
   if (check) {
     const committed = readFileSync(OUTPUT_PATH, 'utf8')
     if (committed !== rendered) {
       throw new Error(
-        `${OUTPUT_PATH} is not what scripts/build-dictionary.ts derives from scripts/data/enable.txt. Run \`npm run build-dictionary\` and commit the result.`,
+        `${OUTPUT_PATH} is not what scripts/build-dictionary.ts derives from scripts/data. Run \`npm run build-dictionary\` and commit the result.`,
       )
     }
-    return counts
+    return summary
   }
 
   writeFileSync(OUTPUT_PATH, rendered, 'utf8')
-  return counts
+  return summary
 }
 
 if (require.main === module) {
   // Exit non-zero here rather than inside the body, so every exported function above propagates instead.
   try {
     const check = process.argv.includes('--check')
-    const counts = buildDictionary(check)
+    const { counts, familiar } = buildDictionary(check)
     const total = Object.values(counts).reduce((sum, count) => sum + count, 0)
     console.log(check ? 'dictionary matches the committed file' : `wrote ${OUTPUT_PATH}`)
-    console.log(`${total} words; per band ${JSON.stringify(counts)}`)
+    console.log(`${total} words, ${familiar} familiar; per band ${JSON.stringify(counts)}`)
   } catch (error: unknown) {
     console.error('Could not build the dictionary', error)
     process.exit(1)
