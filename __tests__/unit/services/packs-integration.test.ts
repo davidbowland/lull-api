@@ -34,7 +34,7 @@ const seededRandom = (seed: number) => {
 // A deliberate surplus pool, so a fixture that tests luck cannot pass. Phrazle's band 3 takes a
 // derived 2-4 and band 5 a derived 4-5; Missing Vowels takes anything with six consonants.
 //
-// Every word of every Phrazle-eligible row must be in __tests__/fixtures/v1.txt, which
+// Every word of every Phrazle-eligible row must be in __tests__/fixtures/v2.txt, which
 // dictionary-asset.test.ts names -- a missing word rejects a fixture phrase silently.
 const phrases: Phrase[] = (
   [

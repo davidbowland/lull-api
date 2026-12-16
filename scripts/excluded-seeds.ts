@@ -1,6 +1,7 @@
 /*
- * Words kept out of the inspiration seed lists by build-word-lists.ts. Build-time only: nothing
- * under src/handlers/ imports it, so it never reaches a Lambda bundle.
+ * Words kept out of the inspiration seed lists by build-word-lists.ts, and never marked familiar in
+ * the dictionary by build-dictionary.ts. Build-time only: nothing under src/handlers/ imports it, so
+ * it never reaches a Lambda bundle.
  *
  * Not src/assets/blocklist.ts, which is the OUTPUT gate over generated text and is scoped to
  * unambiguous profanity. This is an INPUT filter over mostly-clean English -- "marijuana" is not

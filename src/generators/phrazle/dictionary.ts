@@ -13,21 +13,20 @@ import { dictionaryPath } from '../../config'
 // the same file out of the same layer version. packs-request-path.test.ts asserts that by spying
 // on fs.readFileSync, since `read` below is a default parameter nothing outside can intercept.
 
-// Additive only. Widening the floor grows the asset; narrowing it does not shrink it.
-export type DictionaryVersion = 'v1'
+// A version's bytes never change once served, because devices cache them under its name. v2 is v1
+// without `chargedTerms`, and puts a trailing * on each word a player may be given as a suggestion.
+export type DictionaryVersion = 'v1' | 'v2'
 
-// Generated answers are validated against this version, and every later version is a SUPERSET, so
-// any client holds every word of every answer ever generated. Without that, the
-// packs-first/dictionary-last prefetch order can leave a client with a v2-validated pack and a v1
-// list. If it ever binds, advance it to a version older than the retention window.
-export const DICTIONARY_CORE_VERSION: DictionaryVersion = 'v1'
+// Generated answers are validated against this version, and every served version must CONTAIN its
+// words. Otherwise a device holding another served version refuses a correct answer.
+export const DICTIONARY_CORE_VERSION: DictionaryVersion = 'v2'
 
 // What a FRESH client is told to fetch.
-export const DICTIONARY_VERSION: DictionaryVersion = 'v1'
+export const DICTIONARY_VERSION: DictionaryVersion = 'v2'
 
 // The served allow-list, at most two members: a bump keeps the previous version served for one
 // retention window so a cached device keeps working, which is why DICTIONARY_PATH is a directory.
-export const DICTIONARY_VERSIONS: readonly DictionaryVersion[] = Object.freeze(['v1'])
+export const DICTIONARY_VERSIONS: readonly DictionaryVersion[] = Object.freeze(['v1', 'v2'])
 
 /**
  * Whether an arbitrary string is a served version. The traversal gate: the version segment is
@@ -53,9 +52,11 @@ const defaultRead = (version: DictionaryVersion): string => {
 const texts = new Map<DictionaryVersion, string>()
 const sets = new Map<DictionaryVersion, ReadonlySet<string>>()
 
+const FAMILIAR_MARK = /\*$/
+
 /**
- * The raw list text for one version, memoized. The route needs these bytes to gzip and the
- * generator needs the Set below: two exports over one read rather than two reads.
+ * The raw list text for one version, marks included, memoized. The route needs these bytes to gzip
+ * and the generator needs the Set below: two exports over one read rather than two reads.
  */
 export const readDictionary = (version: DictionaryVersion, read: typeof defaultRead = defaultRead): string => {
   const cached = texts.get(version)
@@ -69,9 +70,10 @@ export const readDictionary = (version: DictionaryVersion, read: typeof defaultR
 
 /**
  * The membership oracle for one version, memoized. The default version makes isUsablePhrase's
- * argument-free call correct; the parameter lets the route and the tests ask for another.
+ * argument-free call correct; the parameter lets the tests ask for another. Familiar marks are
+ * stripped, or every marked word would be missing from the set.
  *
- * Never a display corpus: it must accept OXEN whether or not any puzzle would show it.
+ * Never a source of puzzle text: it must accept OXEN whether or not any puzzle would show it.
  * nouns.ts/verbs.ts/adjectives.ts are the display corpus.
  */
 export const getDictionary = (
@@ -82,7 +84,12 @@ export const getDictionary = (
   if (cached !== undefined) {
     return cached
   }
-  const built: ReadonlySet<string> = new Set(readDictionary(version, read).split('\n').filter(Boolean))
+  const built: ReadonlySet<string> = new Set(
+    readDictionary(version, read)
+      .split('\n')
+      .map((line) => line.replace(FAMILIAR_MARK, ''))
+      .filter(Boolean),
+  )
   sets.set(version, built)
   return built
 }

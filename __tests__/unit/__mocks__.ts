@@ -246,9 +246,7 @@ export const cryptogramPuzzle: Puzzle<CryptogramData> = {
   },
 }
 
-// The only fixture clearing Phrazle's structural floor: two or three words, three to seven letters
-// each. Both its words are in __tests__/fixtures/v1.txt, which silently rejects a phrase whose
-// words it lacks.
+// Seven letters, so below Phrazle's nine-letter floor: no fixture for a test that needs a Phrazle.
 export const compactPhrase: Phrase = {
   category: 'Saying',
   hints: ['A grip on something steep', 'What a climber finds with a boot', 'A small purchase you can push off from'],

@@ -1,5 +1,6 @@
 import { chargedWords } from '../../../src/assets/blocklist'
 import { additionalChargedWords, chargedTerms } from '@utils/charged-terms'
+import { containsChargedWord } from '@utils/model-output-checks'
 
 // Restated because model-output-checks.ts keeps its tokenizer private. An entry this does not match
 // can never fire: a hyphen, a space or a digit in a blocklist entry is a silent no-op.
@@ -84,6 +85,17 @@ describe('charged-terms', () => {
         expect(chargedTerms.has(word)).toBe(true)
       },
     )
+
+    it.each([
+      'Tit for tat',
+      'Bite the tits',
+      'Skulduggery and buggery',
+      'A gimpy leg',
+      'What a pisser',
+      'Porny old tale',
+    ])('refuses the phrase %s', (phrase) => {
+      expect(containsChargedWord(phrase)).toBe(true)
+    })
 
     // Deliberate omissions, pinned so they read as decisions rather than gaps: matching is
     // whole-token, so every entry costs the ordinary English word that spells it. Adding one is a

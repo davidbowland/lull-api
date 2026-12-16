@@ -6,12 +6,14 @@ reproducible from a pinned input rather than from whatever was on a laptop the d
 
 | File                              | Read by                                                                                           | Pinned by         | License                        |
 | --------------------------------- | ------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------ |
-| `concreteness-brysbaert-2014.txt` | `scripts/build-word-lists.ts`                                                                     | hash in that file | `src/assets/LICENSE-brysbaert` |
+| `concreteness-brysbaert-2014.txt` | `scripts/build-word-lists.ts`, `scripts/build-dictionary.ts`                                      | hash in the first | `src/assets/LICENSE-brysbaert` |
 | `enable.txt`                      | `scripts/build-anagram-index.ts`, `scripts/build-cryptic-words.ts`, `scripts/build-dictionary.ts` | `enable.sha256`   | `LICENSE-enable`               |
 
 ## concreteness-brysbaert-2014.txt
 
-Input to `scripts/build-word-lists.ts`, which generates `src/assets/{nouns,verbs,adjectives}.ts`.
+Input to `scripts/build-word-lists.ts`, which generates `src/assets/{nouns,verbs,adjectives}.ts`, and
+to `scripts/build-dictionary.ts`, which reads the `SUBTLEX` column to mark the familiar words in
+`layers/dictionary/dictionary/v2.txt`.
 
     Brysbaert, M., Warriner, A.B., & Kuperman, V. (2014). Concreteness ratings for 40 thousand
     generally known English word lemmas. Behavior Research Methods, 46, 904-911.
@@ -19,6 +21,8 @@ Input to `scripts/build-word-lists.ts`, which generates `src/assets/{nouns,verbs
 
 Used and modified under CC BY 4.0. The generated asset files carry the same citation in a header
 comment; the license text lives at `src/assets/LICENSE-brysbaert`, beside the files that ship.
+`v2.txt` is one word per line with no room for a comment, so its citation is
+`layers/dictionary/dictionary/LICENSE-brysbaert`.
 
 ### Provenance
 
@@ -40,7 +44,7 @@ The normalization is not cosmetic. A trailing `\r` rides on the last tab-delimit
     sha256  08196a05dcaa774d49eaaf0fdf8617d4ed6cf26d2d95d92a1da9afbcecfbdf10
     lines   39,955 (including the header)
 
-`build-word-lists.ts` verifies this hash before parsing and throws on a mismatch. Verify by hand:
+`readDataset` in `build-word-lists.ts` verifies this hash for both scripts and throws on a mismatch. Verify by hand:
 
     shasum -a 256 scripts/data/concreteness-brysbaert-2014.txt
 

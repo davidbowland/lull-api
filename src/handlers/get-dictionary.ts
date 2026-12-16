@@ -15,8 +15,8 @@ import status from '../utils/status'
 
 // Level 9, once per version. `readDictionary` memoizes the bytes and this memoizes the gzip, so a
 // warm container answers from memory and a cold one pays the compression on 1.22 MB. Measured on
-// the committed asset: level 9 is 359,553 bytes at ~76 ms, level 6 is 359,545 bytes at ~49 ms.
-// Left at 9, because the number to change first is whether the gzip is computed per request.
+// v2: level 9 is 362,617 bytes at ~77 ms, level 6 is 362,609 bytes at ~50 ms. Left at 9, because
+// the number to change first is whether the gzip is computed per request.
 const compressed = new Map<DictionaryVersion, Buffer>()
 
 const gzipFor = (version: DictionaryVersion): Buffer => {
@@ -35,10 +35,11 @@ export const resetDictionaryGzipCache = (): void => {
 }
 
 /**
- * The guess dictionary for one version, gzipped.
+ * The guess dictionary for one version, gzipped. The bytes are the committed file's, so v2 keeps the
+ * trailing * on its familiar words for the client to read.
  *
- * `immutable` is safe because the version is in the URL: /dictionary/v2 is a different resource
- * rather than a cache-busting problem.
+ * `immutable` is safe because the version is in the URL: /dictionary/v1 and /dictionary/v2 are
+ * different resources, and neither one's bytes ever change.
  *
  * A 429 from this route is a designed outcome and API Gateway's -- the route carries its own
  * throttle because its cost is egress rather than a table read. It never reaches this function and
@@ -60,7 +61,7 @@ export const getDictionaryHandler = async (
 
   try {
     // base64 because the body is binary. API Gateway decodes isBase64Encoded before responding, so
-    // the client receives the 359,553 gzipped bytes rather than the 479,404 encoded ones.
+    // the client receives the 362,617 gzipped bytes rather than the 483,492 encoded ones.
     return {
       ...status.OK,
       body: gzipFor(version).toString('base64'),

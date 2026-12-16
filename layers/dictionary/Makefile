@@ -9,8 +9,10 @@
 # and wants a package.json this layer has no reason to have.
 #
 # The target name is build-<LogicalId>, so build-DictionaryLayer, and SAM sets ARTIFACTS_DIR.
-# ContentUri: layers/dictionary with the file at layers/dictionary/dictionary/v1.txt yields
-# /opt/dictionary/v1.txt at runtime, which is what DICTIONARY_PATH points at.
+# ContentUri: layers/dictionary with the file at layers/dictionary/dictionary/v2.txt yields
+# /opt/dictionary/v2.txt at runtime, and DICTIONARY_PATH points at that directory.
+#
+# Only *.txt ships, so every served version must end in .txt and nothing else beside them may.
 build-DictionaryLayer:
 	mkdir -p "$(ARTIFACTS_DIR)/dictionary"
 	cp dictionary/*.txt "$(ARTIFACTS_DIR)/dictionary/"
