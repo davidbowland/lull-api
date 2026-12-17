@@ -13,20 +13,22 @@ import { dictionaryPath } from '../../config'
 // the same file out of the same layer version. packs-request-path.test.ts asserts that by spying
 // on fs.readFileSync, since `read` below is a default parameter nothing outside can intercept.
 
-// A version's bytes never change once served, because devices cache them under its name. v2 is v1
-// without `chargedTerms`, and puts a trailing * on each word a player may be given as a suggestion.
-export type DictionaryVersion = 'v1' | 'v2'
+// A version's bytes never change once served, because devices cache them under its name. v3 is v2
+// plus the words written with an apostrophe, spelled without it: DONT. Both put a trailing * on each
+// word a player may be given as a suggestion.
+export type DictionaryVersion = 'v2' | 'v3'
 
 // Generated answers are validated against this version, and every served version must CONTAIN its
-// words. Otherwise a device holding another served version refuses a correct answer.
+// words. Otherwise a device holding another served version refuses a correct answer. So no answer
+// holds a word only v3 has, such as DON'T, until v2 is no longer served and this becomes v3.
 export const DICTIONARY_CORE_VERSION: DictionaryVersion = 'v2'
 
 // What a FRESH client is told to fetch.
-export const DICTIONARY_VERSION: DictionaryVersion = 'v2'
+export const DICTIONARY_VERSION: DictionaryVersion = 'v3'
 
 // The served allow-list, at most two members: a bump keeps the previous version served for one
 // retention window so a cached device keeps working, which is why DICTIONARY_PATH is a directory.
-export const DICTIONARY_VERSIONS: readonly DictionaryVersion[] = Object.freeze(['v1', 'v2'])
+export const DICTIONARY_VERSIONS: readonly DictionaryVersion[] = Object.freeze(['v2', 'v3'])
 
 /**
  * Whether an arbitrary string is a served version. The traversal gate: the version segment is

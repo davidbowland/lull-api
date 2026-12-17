@@ -6,16 +6,17 @@ import { join } from 'node:path'
 import { MAX_WORD_LETTERS, MIN_WORD_LETTERS } from '../src/generators/phrazle/difficulty'
 import { chargedTerms } from '../src/utils/charged-terms'
 import { Entry, parseEntries, readDataset } from './build-word-lists'
+import { contractions } from './contractions'
 import { excludedSeeds } from './excluded-seeds'
 import { unsuggestedWords } from './unsuggested-words'
 
-// Derives layers/dictionary/dictionary/v2.txt -- Phrazle's guess dictionary -- from scripts/data/enable.txt,
-// pinned by the committed scripts/data/enable.sha256, and marks its familiar words from the Brysbaert
+// Derives layers/dictionary/dictionary/v3.txt -- Phrazle's guess dictionary -- from scripts/data/enable.txt,
+// pinned by the committed scripts/data/enable.sha256, adds the words in contractions.ts, and marks its familiar words from the Brysbaert
 // dataset. Run by hand; `--check` re-derives in memory and exits non-zero when the committed file differs.
 //
 // Devices cache a served version for a year under its name, so a served version's bytes never change. Once
-// v2 is deployed, a blocklist, familiarity or length change needs a new version, not a regenerated v2.
-// v1.txt is served from its committed bytes and nothing derives it; dictionary-asset.test.ts pins its digest.
+// v3 is deployed, a blocklist, contraction, familiarity or length change needs a new version, not a regenerated v3.
+// v2.txt is served from its committed bytes and nothing derives it; dictionary-asset.test.ts pins its digest.
 //
 // The length filter is lossless: a guess word must match one of the answer's per-word lengths, and the
 // structural floor caps an answer word at MIN_WORD_LETTERS..MAX_WORD_LETTERS.
@@ -24,7 +25,7 @@ const DATA_DIRECTORY = join(__dirname, 'data')
 
 export const SOURCE_PATH = join(DATA_DIRECTORY, 'enable.txt')
 export const DIGEST_PATH = join(DATA_DIRECTORY, 'enable.sha256')
-export const OUTPUT_PATH = join(__dirname, '..', 'layers', 'dictionary', 'dictionary', 'v2.txt')
+export const OUTPUT_PATH = join(__dirname, '..', 'layers', 'dictionary', 'dictionary', 'v3.txt')
 
 // A floor on committed slice size per band; an empty band is a board that refuses every guess of that
 // word length. 90 rather than a rounder number because ENABLE holds only 96 two-letter words in total.
@@ -74,14 +75,16 @@ export const readSource = (sourcePath: string = SOURCE_PATH, digestPath: string 
 }
 
 /**
+ * ENABLE's entries, plus each contraction as the letters a player types for it: DON'T is DONT.
+ *
  * Uppercased because everyWordInDictionary is case-sensitive and matches splitPhrase's output; sorted after
  * uppercasing, so the committed order is the order stored. Charged terms are dropped because the board lists
  * these words to the player; matching is whole-word, so COCKTAIL survives.
  */
-export const deriveWords = (entries: string[]): string[] =>
+export const deriveWords = (entries: string[], withApostrophes: readonly string[] = []): string[] =>
   [
     ...new Set(
-      entries
+      [...entries, ...withApostrophes.map((word) => word.replace(/'/g, ''))]
         .filter(
           (entry) =>
             entry.length >= DICTIONARY_MIN_WORD_LETTERS &&
@@ -145,7 +148,7 @@ export interface DictionarySummary {
 
 export const buildDictionary = (check: boolean): DictionarySummary => {
   assertContainsFloor()
-  const words = deriveWords(readSource())
+  const words = deriveWords(readSource(), contractions)
   const counts = countByBand(words)
   assertBandFloor(counts)
 

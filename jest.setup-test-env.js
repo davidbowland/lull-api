@@ -39,10 +39,10 @@ process.env.ANAGRAM_WORD_HISTORY_DAYS = '90'
 // injection point in between, so a default parameter cannot be intercepted from outside. The suites
 // that run the real allocator get their dictionary from here.
 //
-// __tests__/fixtures/v1.txt and v2.txt are one small hand-maintained list, deliberately NOT the real
-// 140,826-word slice. v2.txt marks some words familiar the way the real one does, and v1.txt
-// holds one word more, REALM, so a suite can tell which list an answer was checked against. A suite that loads the whole asset to prove an ordering is a suite that hides its own
-// dependency. Absolute, via __dirname, so it does not depend on the working directory a runner
+// __tests__/fixtures/v2.txt and v3.txt are one small hand-maintained list, deliberately NOT the real
+// 140,901-word slice. Both mark some words familiar the way the real ones do, and v3.txt holds one
+// word more, DONT, so a suite can tell which list an answer was checked against. A suite that loads
+// the whole asset to prove an ordering is a suite that hides its own dependency. Absolute, via __dirname, so it does not depend on the working directory a runner
 // happens to use.
 process.env.DICTIONARY_PATH = require('node:path').join(__dirname, '__tests__', 'fixtures')
 

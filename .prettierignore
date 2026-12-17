@@ -10,8 +10,8 @@ node_modules/
 # file against something that reformatted it.
 src/generators/crypticclue/data/
 src/generators/themedanagrams/data/
-# Same reason, one layer over: layers/dictionary/dictionary/v2.txt is derived by
-# scripts/build-dictionary.ts and re-derived by its `--check`, v1.txt beside it is frozen, and
+# Same reason, one layer over: layers/dictionary/dictionary/v3.txt is derived by
+# scripts/build-dictionary.ts and re-derived by its `--check`, v2.txt beside it is frozen, and
 # __tests__/fixtures/ holds the hand-maintained stand-ins every suite validates against. All are one
 # word per line and none is prettier's to format.
 __tests__/fixtures/

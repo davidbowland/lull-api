@@ -13,7 +13,7 @@ reproducible from a pinned input rather than from whatever was on a laptop the d
 
 Input to `scripts/build-word-lists.ts`, which generates `src/assets/{nouns,verbs,adjectives}.ts`, and
 to `scripts/build-dictionary.ts`, which reads the `SUBTLEX` column to mark the familiar words in
-`layers/dictionary/dictionary/v2.txt`.
+`layers/dictionary/dictionary/v3.txt`.
 
     Brysbaert, M., Warriner, A.B., & Kuperman, V. (2014). Concreteness ratings for 40 thousand
     generally known English word lemmas. Behavior Research Methods, 46, 904-911.
@@ -21,7 +21,7 @@ to `scripts/build-dictionary.ts`, which reads the `SUBTLEX` column to mark the f
 
 Used and modified under CC BY 4.0. The generated asset files carry the same citation in a header
 comment; the license text lives at `src/assets/LICENSE-brysbaert`, beside the files that ship.
-`v2.txt` is one word per line with no room for a comment, so its citation is
+`v3.txt` is one word per line with no room for a comment, so its citation is
 `layers/dictionary/dictionary/LICENSE-brysbaert`.
 
 ### Provenance

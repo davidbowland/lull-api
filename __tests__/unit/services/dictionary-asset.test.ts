@@ -3,52 +3,60 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { DICTIONARY_MAX_WORD_LETTERS, DICTIONARY_MIN_WORD_LETTERS } from '../../../scripts/build-dictionary'
+import { contractions } from '../../../scripts/contractions'
 import { MAX_WORD_LETTERS, MIN_WORD_LETTERS } from '@generators/phrazle/difficulty'
 import { chargedTerms } from '@utils/charged-terms'
 
 // The committed assets, proved by their CONTENTS. CI's `npm run build-dictionary -- --check` proves
-// v2's RECALL, which no intra-list assertion can. Nothing derives v1, so its digest is its only guard.
+// v3's RECALL, which no intra-list assertion can. Nothing derives v2, so its digest is its only guard.
 const ASSET_DIRECTORY = join(__dirname, '..', '..', '..', 'layers', 'dictionary', 'dictionary')
 
-// Served and cached on devices under the name v1, so these bytes never change.
-const EXPECTED_WORDS = 141_047
-const EXPECTED_BYTES = 1_280_883
-const EXPECTED_DIGEST = 'e32022b9711b3c78ed7994c10c23c879e3fab14c0d33dbd911560bd222d1117b'
-
-const contents = readFileSync(join(ASSET_DIRECTORY, 'v1.txt'), 'utf8')
-const words = contents.split('\n').filter(Boolean)
-
-const V2_WORDS = 140_826
-const V2_FAMILIAR_WORDS = 4_440
+// Served and cached on devices under the name v2, so these bytes never change.
 const V2_DIGEST = '35d339588ec3be8dac6631baa6fa0f15baea5ab29fc882738d4f3689ba72f5ff'
 
-const v2Contents = readFileSync(join(ASSET_DIRECTORY, 'v2.txt'), 'utf8')
-const v2Lines = v2Contents.split('\n').filter(Boolean)
-const v2Words = v2Lines.map((line) => line.replace(/\*$/, ''))
+const V3_WORDS = 140_901
+const V3_FAMILIAR_WORDS = 4_440
+const V3_DIGEST = '1a013dbee774204927937745b8b7b2d0cd8e2afaf1f1c5d1bee88a9e590e614f'
 
-describe('the committed v1 guess dictionary', () => {
+const bareWords = (contents: string): string[] =>
+  contents
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => line.replace(/\*$/, ''))
+
+const v2Contents = readFileSync(join(ASSET_DIRECTORY, 'v2.txt'), 'utf8')
+const v2Words = bareWords(v2Contents)
+
+const v3Contents = readFileSync(join(ASSET_DIRECTORY, 'v3.txt'), 'utf8')
+const v3Lines = v3Contents.split('\n').filter(Boolean)
+const v3Words = bareWords(v3Contents)
+
+describe('the committed v2 guess dictionary', () => {
+  it('matches its pinned digest', () => {
+    expect(createHash('sha256').update(v2Contents).digest('hex')).toEqual(V2_DIGEST)
+  })
+})
+
+describe('the committed v3 guess dictionary', () => {
   // First, deliberately: a hand-edited line fails here before any content assertion runs.
   it('matches its pinned digest', () => {
-    expect(createHash('sha256').update(contents).digest('hex')).toEqual(EXPECTED_DIGEST)
+    expect(createHash('sha256').update(v3Contents).digest('hex')).toEqual(V3_DIGEST)
   })
 
-  it('holds the measured number of words', () => {
-    expect(words).toHaveLength(EXPECTED_WORDS)
-  })
-
-  it('is the measured size', () => {
-    expect(Buffer.byteLength(contents, 'utf8')).toEqual(EXPECTED_BYTES)
+  it('holds the measured number of words and familiar words', () => {
+    expect(v3Lines).toHaveLength(V3_WORDS)
+    expect(v3Lines.filter((line) => line.endsWith('*'))).toHaveLength(V3_FAMILIAR_WORDS)
   })
 
   // everyWordInDictionary is case-sensitive, so a lowercase entry is a word the board rejects.
-  it('holds nothing but uppercase A-Z', () => {
-    expect(words.filter((word) => !/^[A-Z]+$/.test(word))).toStrictEqual([])
+  it('holds nothing but uppercase words, marked only at 7 to 9 letters', () => {
+    expect(v3Lines.filter((line) => !/^([A-Z]+|[A-Z]{7,9}\*)$/.test(line))).toStrictEqual([])
   })
 
   // The slice's own bounds, which is what the committed file is derived from.
   it('holds nothing outside the bounds it is derived from', () => {
     expect(
-      words.filter((word) => word.length < DICTIONARY_MIN_WORD_LETTERS || word.length > DICTIONARY_MAX_WORD_LETTERS),
+      v3Words.filter((word) => word.length < DICTIONARY_MIN_WORD_LETTERS || word.length > DICTIONARY_MAX_WORD_LETTERS),
     ).toStrictEqual([])
   })
 
@@ -61,46 +69,39 @@ describe('the committed v1 guess dictionary', () => {
     expect(MAX_WORD_LETTERS).toBeLessThanOrEqual(DICTIONARY_MAX_WORD_LETTERS)
   })
 
-  it('is sorted and unique', () => {
-    expect(words).toStrictEqual([...new Set(words)].sort())
+  // Answers are checked against v2, so a v2 word v3 lacks is an answer a v3 device refuses.
+  it('holds every v2 word', () => {
+    const present = new Set(v3Words)
+
+    expect(v2Words.filter((word) => !present.has(word))).toStrictEqual([])
+  })
+
+  it('adds contractions to v2 and nothing else', () => {
+    const v2 = new Set(v2Words)
+    const spelled = new Set(contractions.map((word) => word.replace(/'/g, '').toUpperCase()))
+
+    expect(v3Words.filter((word) => !v2.has(word) && !spelled.has(word))).toStrictEqual([])
+  })
+
+  it('holds no charged term', () => {
+    expect(v3Words.filter((word) => chargedTerms.has(word))).toStrictEqual([])
+  })
+
+  it.each(['DONT', 'CANT', 'WONT', 'DIDNT', 'ISNT', 'IM', 'YOURE', 'THATS', 'WERE', 'OCLOCK', 'WOMENS'])(
+    'holds %s, typed for a word with an apostrophe',
+    (word) => {
+      expect(v3Words).toContain(word)
+    },
+  )
+
+  it('is sorted and unique by the bare word', () => {
+    expect(v3Words).toStrictEqual([...new Set(v3Words)].sort())
   })
 
   // ENABLE holds no proper nouns, which narrows what "compact supply" means: any phrase carrying
   // a name, a place or a brand is invisible to Phrazle, and titles most often do.
   it('holds no proper noun, so a title carrying one is invisible to this type', () => {
-    expect(words).not.toContain('GATSBY')
-  })
-})
-
-describe('the committed v2 guess dictionary', () => {
-  it('matches its pinned digest', () => {
-    expect(createHash('sha256').update(v2Contents).digest('hex')).toEqual(V2_DIGEST)
-  })
-
-  it('holds the measured number of words and familiar words', () => {
-    expect(v2Lines).toHaveLength(V2_WORDS)
-    expect(v2Lines.filter((line) => line.endsWith('*'))).toHaveLength(V2_FAMILIAR_WORDS)
-  })
-
-  it('holds nothing but uppercase words, marked only at 7 to 9 letters', () => {
-    expect(v2Lines.filter((line) => !/^([A-Z]+|[A-Z]{7,9}\*)$/.test(line))).toStrictEqual([])
-  })
-
-  // Answers are checked against v2, so a v2 word v1 lacks is an answer a v1 device refuses.
-  it('holds no word v1 lacks', () => {
-    const v1Words = new Set(words)
-
-    expect(v2Words.filter((word) => !v1Words.has(word))).toStrictEqual([])
-  })
-
-  it('drops the charged terms and nothing else', () => {
-    const present = new Set(v2Words)
-
-    expect(words.filter((word) => !present.has(word))).toStrictEqual(words.filter((word) => chargedTerms.has(word)))
-  })
-
-  it('is sorted and unique by the bare word', () => {
-    expect(v2Words).toStrictEqual([...new Set(v2Words)].sort())
+    expect(v3Words).not.toContain('GATSBY')
   })
 
   // The words every Phrazle fixture in this repo depends on, named here rather than discovered
@@ -126,6 +127,6 @@ describe('the committed v2 guess dictionary', () => {
     'SOCKS',
     'OFF',
   ])('holds %s, which a committed fixture phrase needs', (word) => {
-    expect(v2Words).toContain(word)
+    expect(v3Words).toContain(word)
   })
 })

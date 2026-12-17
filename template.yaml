@@ -106,7 +106,7 @@ Resources:
       #
       # THE RATE IS THE DIMENSION THAT COSTS MONEY, because this route's cost is EGRESS rather
       # than a table read and it is the only large unauthenticated payload in the stack:
-      # 483,492 base64 bytes per call, which API Gateway decodes to 362,617 on the wire. At the
+      # 483,732 base64 bytes per call, which API Gateway decodes to 362,799 on the wire. At the
       # inherited 25 rps that is 12.09 MB/s and 1,044 GB/day of egress from a route with no
       # signal other than the bill. At 2 rps it is 967 KB/s and 84 GB/day -- and still 172,800
       # fetches a day against a design that models a handful a month. A usage assumption is not
@@ -451,9 +451,10 @@ Resources:
   # an invoke or a model call failed -- sooner than a cron could, and rate-limited by
   # claimPackGeneration rather than by the clock.
   # Phrazle's guess dictionary, one file per served version, uppercase, one word per line, sorted.
-  # v2.txt is every ENABLE entry of two to eleven letters minus the charged terms, with a trailing *
-  # on each familiar word -- 140,826 words, 1,283,634 bytes. scripts/build-dictionary.ts derives it
-  # and its `--check` re-derives it on every CI run. v1.txt is frozen and kept for devices still on
+  # v3.txt is every ENABLE entry of two to eleven letters minus the charged terms, plus the words in
+  # scripts/contractions.ts (DON'T is DONT), with a trailing * on each familiar word -- 140,901 words,
+  # 1,284,126 bytes. scripts/build-dictionary.ts derives it
+  # and its `--check` re-derives it on every CI run. v2.txt is frozen and kept for devices still on
   # an older app; its digest is pinned in dictionary-asset.test.ts.
   #
   # ATTACHED TO TWO FUNCTIONS AND NOT TO THE THIRD. GetPackByDateFunction does not carry it, so the
@@ -583,8 +584,8 @@ Resources:
           PHRASE_HISTORY_DAYS: 550
           # A DIRECTORY, not a file: a two-version dictionary overlap ships two lists, and the
           # version segment is appended only after it has been checked against the served allow-list.
-          # ContentUri: layers/dictionary with the file at layers/dictionary/dictionary/v2.txt
-          # yields /opt/dictionary/v2.txt at runtime.
+          # ContentUri: layers/dictionary with the file at layers/dictionary/dictionary/v3.txt
+          # yields /opt/dictionary/v3.txt at runtime.
           DICTIONARY_PATH: /opt/dictionary
       # Async invocations retry TWICE by default, and this template carried no EventInvokeConfig
       # anywhere -- so a timing-out phrase build has already been costing 3x the Bedrock spend,
