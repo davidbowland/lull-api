@@ -3,17 +3,14 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { DICTIONARY_MAX_WORD_LETTERS, DICTIONARY_MIN_WORD_LETTERS } from '../../../scripts/build-dictionary'
-import { contractions } from '../../../scripts/contractions'
 import { MAX_WORD_LETTERS, MIN_WORD_LETTERS } from '@generators/phrazle/difficulty'
 import { chargedTerms } from '@utils/charged-terms'
 
 // The committed assets, proved by their CONTENTS. CI's `npm run build-dictionary -- --check` proves
-// v3's RECALL, which no intra-list assertion can. Nothing derives v2, so its digest is its only guard.
+// v3's RECALL, which no intra-list assertion can.
 const ASSET_DIRECTORY = join(__dirname, '..', '..', '..', 'layers', 'dictionary', 'dictionary')
 
-// Served and cached on devices under the name v2, so these bytes never change.
-const V2_DIGEST = '35d339588ec3be8dac6631baa6fa0f15baea5ab29fc882738d4f3689ba72f5ff'
-
+// Once served, devices cache v3 under its name, so a deliberate change to these bytes needs a new version.
 const V3_WORDS = 140_901
 const V3_FAMILIAR_WORDS = 4_440
 const V3_DIGEST = '1a013dbee774204927937745b8b7b2d0cd8e2afaf1f1c5d1bee88a9e590e614f'
@@ -24,18 +21,9 @@ const bareWords = (contents: string): string[] =>
     .filter(Boolean)
     .map((line) => line.replace(/\*$/, ''))
 
-const v2Contents = readFileSync(join(ASSET_DIRECTORY, 'v2.txt'), 'utf8')
-const v2Words = bareWords(v2Contents)
-
 const v3Contents = readFileSync(join(ASSET_DIRECTORY, 'v3.txt'), 'utf8')
 const v3Lines = v3Contents.split('\n').filter(Boolean)
 const v3Words = bareWords(v3Contents)
-
-describe('the committed v2 guess dictionary', () => {
-  it('matches its pinned digest', () => {
-    expect(createHash('sha256').update(v2Contents).digest('hex')).toEqual(V2_DIGEST)
-  })
-})
 
 describe('the committed v3 guess dictionary', () => {
   // First, deliberately: a hand-edited line fails here before any content assertion runs.
@@ -67,20 +55,6 @@ describe('the committed v3 guess dictionary', () => {
   it('contains every word length the floor can produce', () => {
     expect(MIN_WORD_LETTERS).toBeGreaterThanOrEqual(DICTIONARY_MIN_WORD_LETTERS)
     expect(MAX_WORD_LETTERS).toBeLessThanOrEqual(DICTIONARY_MAX_WORD_LETTERS)
-  })
-
-  // Answers are checked against v2, so a v2 word v3 lacks is an answer a v3 device refuses.
-  it('holds every v2 word', () => {
-    const present = new Set(v3Words)
-
-    expect(v2Words.filter((word) => !present.has(word))).toStrictEqual([])
-  })
-
-  it('adds contractions to v2 and nothing else', () => {
-    const v2 = new Set(v2Words)
-    const spelled = new Set(contractions.map((word) => word.replace(/'/g, '').toUpperCase()))
-
-    expect(v3Words.filter((word) => !v2.has(word) && !spelled.has(word))).toStrictEqual([])
   })
 
   it('holds no charged term', () => {

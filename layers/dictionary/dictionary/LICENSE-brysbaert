@@ -7,5 +7,5 @@ https://doi.org/10.3758/s13428-013-0403-5
 Licensed under the Creative Commons Attribution 4.0 International License (CC BY 4.0).
 https://creativecommons.org/licenses/by/4.0/
 
-v2.txt and v3.txt use the SUBTLEX column of this dataset to decide which words carry a trailing *.
+v3.txt uses the SUBTLEX column of this dataset to decide which words carry a trailing *.
 Modified: the words come from another list, and no rating or count is reproduced.

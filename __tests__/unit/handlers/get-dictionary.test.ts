@@ -28,11 +28,11 @@ const setup = (): void => {
 
 describe('getDictionaryHandler', () => {
   // The whole file, familiar marks included: the client reads them, so the route must not strip them.
-  it.each(['v2', 'v3'])('serves the %s list byte for byte', async (version) => {
+  it('serves the list byte for byte', async () => {
     setup()
-    const committed = fs.readFileSync(join(process.env.DICTIONARY_PATH as string, `${version}.txt`), 'utf8')
+    const committed = fs.readFileSync(join(process.env.DICTIONARY_PATH as string, 'v3.txt'), 'utf8')
 
-    const result = await getDictionaryHandler(eventFor(version))
+    const result = await getDictionaryHandler(eventFor('v3'))
 
     expect((result as { statusCode: number }).statusCode).toEqual(200)
     // Round-tripped rather than asserted by length: a body that gunzips to the wrong thing is the
@@ -85,7 +85,7 @@ describe('getDictionaryHandler', () => {
     expect(readFileSync).not.toHaveBeenCalled()
   })
 
-  it.each(['v9', 'v1', 'V3', 'v3.txt', ''])('rejects the unserved version %s', async (version) => {
+  it.each(['v9', 'v2', 'V3', 'v3.txt', ''])('rejects the unserved version %s', async (version) => {
     setup()
 
     const result = await getDictionaryHandler(eventFor(version))

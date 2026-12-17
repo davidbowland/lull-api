@@ -454,8 +454,7 @@ Resources:
   # v3.txt is every ENABLE entry of two to eleven letters minus the charged terms, plus the words in
   # scripts/contractions.ts (DON'T is DONT), with a trailing * on each familiar word -- 140,901 words,
   # 1,284,126 bytes. scripts/build-dictionary.ts derives it
-  # and its `--check` re-derives it on every CI run. v2.txt is frozen and kept for devices still on
-  # an older app; its digest is pinned in dictionary-asset.test.ts.
+  # and its `--check` re-derives it on every CI run.
   #
   # ATTACHED TO TWO FUNCTIONS AND NOT TO THE THIRD. GetPackByDateFunction does not carry it, so the
   # bytes are not in the public GET's deployment package -- structurally, here at the template,

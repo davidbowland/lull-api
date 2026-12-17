@@ -44,10 +44,8 @@ describe('phrazleGenerator.isUsablePhrase', () => {
     expect(phrazleGenerator.isUsablePhrase(phraseOf('The Great Gatsby'), 2)).toBe(false)
   })
 
-  // DONT is in the v3 fixture and not in v2. Some devices still hold v2, and would refuse this answer. The phrase
-  // differs from the accepted one below by that one word.
-  it('rejects a phrase whose word a served dictionary lacks', () => {
-    expect(phrazleGenerator.isUsablePhrase(phraseOf("Don't bite the bullet"), 2)).toBe(false)
+  it('accepts a phrase holding a word with an apostrophe', () => {
+    expect(phrazleGenerator.isUsablePhrase(phraseOf("Don't bite the bullet"), 2)).toBe(true)
   })
 
   it('accepts a three-word phrase whose words are all in the dictionary', () => {

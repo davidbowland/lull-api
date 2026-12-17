@@ -169,9 +169,8 @@ GET https://{{lull-api-host}}/v1/packs/2026-08-21 HTTP/1.1
 # response is immutable.
 #
 # `{version}` is allow-listed against a frozen list, never parsed and never interpolated into a
-# path. Today the list is ["v2", "v3"]. Fetch v3. It holds at most two members -- a bump keeps the
-# previous version served for one retention window so a device cached on the old one keeps working
-# while its app updates.
+# path. Today the list is ["v3"]. It holds at most two members -- a bump may keep the previous
+# version served while apps update.
 #
 # 200 -> the word list, gzipped
 #        content-encoding: gzip
@@ -204,14 +203,10 @@ GET https://{{lull-api-host}}/v1/packs/2026-08-21 HTTP/1.1
 # for suggestions can drop the marks. Familiarity is the SUBTLEX count in Brysbaert, Warriner and
 # Kuperman (2014), https://doi.org/10.3758/s13428-013-0403-5, used and modified under CC BY 4.0.
 #
-# v2 is the same list without the words written with an apostrophe. It stays served for apps that ask
-# for it.
-#
 # Membership is case-sensitive and expects the canonical form -- uppercase A-Z, mark removed -- the
 # same form `answer` ships in. Unmarked words are a membership oracle: many are words no puzzle
 # would ever show. The list holds no proper nouns, which is why a Phrazle answer never contains one.
-# Every newly generated answer is validated against v2, and every served version contains all of
-# v2's words, so a client on either version accepts it. So an answer holds no word only v3 has.
+# Every newly generated answer is validated against v3, so a client holding it accepts them.
 #
 # Delete any cached version that is not the current one.
 

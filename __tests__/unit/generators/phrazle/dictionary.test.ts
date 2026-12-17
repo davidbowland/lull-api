@@ -14,8 +14,7 @@ const mockRead = jest.fn()
 describe('the dictionary version constants', () => {
   // THE ASSERTION THAT CATCHES A BUMP THAT FORGOT ONE OF THE THREE. Three constants with three jobs
   // -- what the generator validates against, what a fresh client is told to fetch, and what the route
-  // will serve -- and every served version must contain the core's words, which
-  // dictionary-asset.test.ts proves over the shipped files. A core or a client version outside
+  // will serve -- and every served version must contain the core's words. A core or a client version outside
   // the allow-list is a version the route 400s while the generator still validates against it.
   it('serves both the core version and the version a fresh client fetches', () => {
     expect(DICTIONARY_VERSIONS).toContain(DICTIONARY_CORE_VERSION)
@@ -35,12 +34,11 @@ describe('the dictionary version constants', () => {
 
 describe('isDictionaryVersion', () => {
   it('accepts a served version', () => {
-    expect(isDictionaryVersion('v2')).toBe(true)
     expect(isDictionaryVersion('v3')).toBe(true)
   })
 
   it('rejects an unserved version', () => {
-    expect(isDictionaryVersion('v9')).toBe(false)
+    expect(isDictionaryVersion('v2')).toBe(false)
   })
 
   // THE TRAVERSAL GATE, at the only place that can hold it. The handler compares against this before
@@ -124,7 +122,7 @@ describe('getDictionary', () => {
     resetDictionaryCache()
     mockRead.mockReturnValue('ELEPHANT*\nTOE\n')
 
-    expect([...getDictionary('v2', mockRead)]).toStrictEqual(['ELEPHANT', 'TOE'])
+    expect([...getDictionary('v3', mockRead)]).toStrictEqual(['ELEPHANT', 'TOE'])
   })
 
   it('memoizes the set per version', () => {

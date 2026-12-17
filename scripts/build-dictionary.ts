@@ -16,7 +16,6 @@ import { unsuggestedWords } from './unsuggested-words'
 //
 // Devices cache a served version for a year under its name, so a served version's bytes never change. Once
 // v3 is deployed, a blocklist, contraction, familiarity or length change needs a new version, not a regenerated v3.
-// v2.txt is served from its committed bytes and nothing derives it; dictionary-asset.test.ts pins its digest.
 //
 // The length filter is lossless: a guess word must match one of the answer's per-word lengths, and the
 // structural floor caps an answer word at MIN_WORD_LETTERS..MAX_WORD_LETTERS.
