@@ -28,11 +28,11 @@ const setup = (): void => {
 
 describe('getDictionaryHandler', () => {
   // The whole file, familiar marks included: the client reads them, so the route must not strip them.
-  it.each(['v1', 'v2'])('serves the %s list byte for byte', async (version) => {
+  it('serves the list byte for byte', async () => {
     setup()
-    const committed = fs.readFileSync(join(process.env.DICTIONARY_PATH as string, `${version}.txt`), 'utf8')
+    const committed = fs.readFileSync(join(process.env.DICTIONARY_PATH as string, 'v3.txt'), 'utf8')
 
-    const result = await getDictionaryHandler(eventFor(version))
+    const result = await getDictionaryHandler(eventFor('v3'))
 
     expect((result as { statusCode: number }).statusCode).toEqual(200)
     // Round-tripped rather than asserted by length: a body that gunzips to the wrong thing is the
@@ -43,7 +43,7 @@ describe('getDictionaryHandler', () => {
   it('keeps the mark on a familiar word', async () => {
     setup()
 
-    const body = bodyOf(await getDictionaryHandler(eventFor('v2')))
+    const body = bodyOf(await getDictionaryHandler(eventFor('v3')))
 
     expect(gunzipSync(Buffer.from(body, 'base64')).toString('utf8').split('\n')).toContain('WEATHER*')
   })
@@ -51,7 +51,7 @@ describe('getDictionaryHandler', () => {
   it('declares gzip, plain text and an immutable year', async () => {
     setup()
 
-    expect(headersOf(await getDictionaryHandler(eventFor('v1')))).toStrictEqual({
+    expect(headersOf(await getDictionaryHandler(eventFor('v3')))).toStrictEqual({
       // Safe because the VERSION IS IN THE URL: a new list is a new resource rather than
       // a cache-busting problem.
       'cache-control': 'public, max-age=31536000, immutable',
@@ -65,7 +65,7 @@ describe('getDictionaryHandler', () => {
   it('flags the body as base64', async () => {
     setup()
 
-    expect((await getDictionaryHandler(eventFor('v1'))) as { isBase64Encoded: boolean }).toEqual(
+    expect((await getDictionaryHandler(eventFor('v3'))) as { isBase64Encoded: boolean }).toEqual(
       expect.objectContaining({ isBase64Encoded: true }),
     )
   })
@@ -76,16 +76,16 @@ describe('getDictionaryHandler', () => {
   it('compresses once and serves the memo thereafter', async () => {
     setup()
 
-    const first = bodyOf(await getDictionaryHandler(eventFor('v1')))
+    const first = bodyOf(await getDictionaryHandler(eventFor('v3')))
     const readFileSync = jest.spyOn(fs, 'readFileSync')
-    const second = bodyOf(await getDictionaryHandler(eventFor('v1')))
+    const second = bodyOf(await getDictionaryHandler(eventFor('v3')))
     readFileSync.mockRestore()
 
     expect(second).toEqual(first)
     expect(readFileSync).not.toHaveBeenCalled()
   })
 
-  it.each(['v9', 'V1', 'v1.txt', ''])('rejects the unserved version %s', async (version) => {
+  it.each(['v9', 'v2', 'V3', 'v3.txt', ''])('rejects the unserved version %s', async (version) => {
     setup()
 
     const result = await getDictionaryHandler(eventFor(version))
@@ -106,7 +106,7 @@ describe('getDictionaryHandler', () => {
   // be a 400 if the handler interpolated the segment into a path, read the file and then failed to
   // find it -- the finding is that the filesystem is never touched at all. Proved to go red by
   // moving the allow-list check below the read; the break was run, watched, and reverted.
-  it.each(['../../etc/passwd', '../v1', 'v1/../../../etc/passwd', '/etc/passwd'])(
+  it.each(['../../etc/passwd', '../v3', 'v3/../../../etc/passwd', '/etc/passwd'])(
     'refuses %s without touching the filesystem',
     async (version) => {
       setup()
@@ -127,7 +127,7 @@ describe('getDictionaryHandler', () => {
     setup()
     const readFileSync = jest.spyOn(fs, 'readFileSync')
 
-    await getDictionaryHandler(eventFor('v1'))
+    await getDictionaryHandler(eventFor('v3'))
     const calls = readFileSync.mock.calls.length
     readFileSync.mockRestore()
 
@@ -142,7 +142,7 @@ describe('getDictionaryHandler', () => {
       throw new Error('ENOENT')
     })
 
-    const result = await getDictionaryHandler(eventFor('v1'))
+    const result = await getDictionaryHandler(eventFor('v3'))
 
     expect((result as { statusCode: number }).statusCode).toEqual(500)
   })

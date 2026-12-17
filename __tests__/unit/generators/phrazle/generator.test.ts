@@ -44,10 +44,8 @@ describe('phrazleGenerator.isUsablePhrase', () => {
     expect(phrazleGenerator.isUsablePhrase(phraseOf('The Great Gatsby'), 2)).toBe(false)
   })
 
-  // REALM is in the v1 fixture and not in v2. Devices hold v2, so a phrase only v1 allows would refuse its own
-  // answer. The phrase differs from the accepted title below by that one word.
-  it('rejects a phrase whose word only the superseded dictionary holds', () => {
-    expect(phrazleGenerator.isUsablePhrase(phraseOf('Brave new realm'), 2)).toBe(false)
+  it('accepts a phrase holding a word with an apostrophe', () => {
+    expect(phrazleGenerator.isUsablePhrase(phraseOf("Don't bite the bullet"), 2)).toBe(true)
   })
 
   it('accepts a three-word phrase whose words are all in the dictionary', () => {

@@ -14,8 +14,7 @@ const mockRead = jest.fn()
 describe('the dictionary version constants', () => {
   // THE ASSERTION THAT CATCHES A BUMP THAT FORGOT ONE OF THE THREE. Three constants with three jobs
   // -- what the generator validates against, what a fresh client is told to fetch, and what the route
-  // will serve -- and every served version must contain the core's words, which
-  // dictionary-asset.test.ts proves over the shipped files. A core or a client version outside
+  // will serve -- and every served version must contain the core's words. A core or a client version outside
   // the allow-list is a version the route 400s while the generator still validates against it.
   it('serves both the core version and the version a fresh client fetches', () => {
     expect(DICTIONARY_VERSIONS).toContain(DICTIONARY_CORE_VERSION)
@@ -35,17 +34,16 @@ describe('the dictionary version constants', () => {
 
 describe('isDictionaryVersion', () => {
   it('accepts a served version', () => {
-    expect(isDictionaryVersion('v1')).toBe(true)
-    expect(isDictionaryVersion('v2')).toBe(true)
+    expect(isDictionaryVersion('v3')).toBe(true)
   })
 
   it('rejects an unserved version', () => {
-    expect(isDictionaryVersion('v9')).toBe(false)
+    expect(isDictionaryVersion('v2')).toBe(false)
   })
 
   // THE TRAVERSAL GATE, at the only place that can hold it. The handler compares against this before
   // anything is interpolated into a path.
-  it.each(['../../etc/passwd', '../v1', 'v1/../../../etc/passwd', 'v1.txt', ''])('rejects %s', (value) => {
+  it.each(['../../etc/passwd', '../v3', 'v3/../../../etc/passwd', 'v3.txt', ''])('rejects %s', (value) => {
     expect(isDictionaryVersion(value)).toBe(false)
   })
 })
@@ -59,7 +57,7 @@ describe('readDictionary', () => {
   it('reads the list through the injected reader', () => {
     setup()
 
-    expect(readDictionary('v1', mockRead)).toEqual('ALPHA\nBETA\n')
+    expect(readDictionary('v3', mockRead)).toEqual('ALPHA\nBETA\n')
   })
 
   // Once per version, and the whole point of it: the route gzips these bytes on a cold start and the
@@ -67,8 +65,8 @@ describe('readDictionary', () => {
   it('memoizes the read per version', () => {
     setup()
 
-    readDictionary('v1', mockRead)
-    readDictionary('v1', mockRead)
+    readDictionary('v3', mockRead)
+    readDictionary('v3', mockRead)
 
     expect(mockRead).toHaveBeenCalledTimes(1)
   })
@@ -79,7 +77,7 @@ describe('readDictionary', () => {
       throw new Error('ENOENT')
     })
 
-    expect(() => readDictionary('v1', mockRead)).toThrow('ENOENT')
+    expect(() => readDictionary('v3', mockRead)).toThrow('ENOENT')
   })
 
   // THE REAL READER'S ERROR PATH, exercised through the default parameter rather than the injected
@@ -106,7 +104,7 @@ describe('getDictionary', () => {
   it('builds a membership set from the list', () => {
     setup()
 
-    const dictionary = getDictionary('v1', mockRead)
+    const dictionary = getDictionary('v3', mockRead)
 
     expect(dictionary.has('ALPHA')).toBe(true)
     expect(dictionary.has('GAMMA')).toBe(false)
@@ -117,21 +115,21 @@ describe('getDictionary', () => {
   it('drops the trailing empty line', () => {
     setup()
 
-    expect(getDictionary('v1', mockRead).has('')).toBe(false)
+    expect(getDictionary('v3', mockRead).has('')).toBe(false)
   })
 
   it('accepts a marked word without its mark', () => {
     resetDictionaryCache()
     mockRead.mockReturnValue('ELEPHANT*\nTOE\n')
 
-    expect([...getDictionary('v2', mockRead)]).toStrictEqual(['ELEPHANT', 'TOE'])
+    expect([...getDictionary('v3', mockRead)]).toStrictEqual(['ELEPHANT', 'TOE'])
   })
 
   it('memoizes the set per version', () => {
     setup()
 
-    const first = getDictionary('v1', mockRead)
-    const second = getDictionary('v1', mockRead)
+    const first = getDictionary('v3', mockRead)
+    const second = getDictionary('v3', mockRead)
 
     expect(second).toBe(first)
     expect(mockRead).toHaveBeenCalledTimes(1)

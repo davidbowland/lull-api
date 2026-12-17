@@ -28,6 +28,18 @@ describe('build-dictionary', () => {
       expect(deriveWords([term, 'toe'])).toStrictEqual(['TOE'])
     })
 
+    it('adds a contraction as the letters a player types for it', () => {
+      expect(deriveWords(['toe'], ["don't", "o'clock"])).toStrictEqual(['DONT', 'OCLOCK', 'TOE'])
+    })
+
+    it('adds nothing for a contraction that spells a word already listed', () => {
+      expect(deriveWords(['well'], ["we'll"])).toStrictEqual(['WELL'])
+    })
+
+    it('drops a contraction that spells a charged term', () => {
+      expect(deriveWords(['toe'], ["who're"])).toStrictEqual(['TOE'])
+    })
+
     it('keeps a word that merely contains a charged term', () => {
       expect(deriveWords(['cocktail', 'title'])).toStrictEqual(['COCKTAIL', 'TITLE'])
     })
