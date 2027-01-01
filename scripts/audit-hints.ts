@@ -272,9 +272,9 @@ export const summarize = (results: Result[]): Summary => {
 const CANDIDATE_COUNT = 3
 
 // Inline, not fetched from the prompts table, so nobody can redeploy the instrument out from under a
-// comparison. Model and effort come from prompts/review-phrases.txt and changing either invalidates
-// every earlier number; maxTokens is 4_000 against that file's 16_000, and exhausting it scores
-// `error` rather than biasing the rate.
+// comparison. Model and effort are pinned here, independent of prompts/review-phrases.txt: changing
+// either invalidates every earlier number. Exhausting maxTokens scores `error` rather than biasing
+// the rate.
 const solvePrompt: Prompt = {
   config: {
     anthropicVersion: 'bedrock-2023-05-31',
