@@ -1,4 +1,4 @@
-# {"anthropicVersion":"bedrock-2023-05-31","maxTokens":16000,"model":"us.anthropic.claude-sonnet-5-5","thinkingEffort":"low"}
+# {"anthropicVersion":"bedrock-2023-05-31","maxTokens":16000,"model":"us.anthropic.claude-opus-5-5","thinkingEffort":"medium"}
 
 <instructions>
 <overview>
@@ -22,14 +22,22 @@ You may NEVER rewrite `text` or `shape`.
 
 3. RUNG 3 SUFFICIENCY -- does hint 3 make recognition near-certain? If not: `fix`.
 
-4. PREMATURE LEAKAGE -- take the category and rungs 1 and 2 TOGETHER, ignoring rung 3, and name in
-   your `reason` every OTHER phrase in this batch that fits BOTH of them. Together, not separately:
-   two individually broad rungs can still leave exactly one phrase standing between them, and that
-   is the leak. If the answer is the only phrase that fits both, rung 2 has handed it over: `fix`.
-   A `fix` FOR THIS CHECK must carry replacement `hints`: a leakage fix that changes only `category`
-   leaves the leaking rung in place. (Other checks may fix `category` alone -- see <format>.)
-   You know the answer, so this is a judgment rather than a test; make it a strict one and prefer
-   `fix` when unsure. Hint 3 is MEANT to be near-explicit; this check does not apply to it.
+4. RUNGS 1 AND 2 -- does each one earn the hint the player spends on it? Judge them against every
+   well-known phrase in the category, NEVER against the other phrases in this batch: the player does
+   not see the batch. A rung can fail in two directions, and they are equally bad.
+   - TOO VAGUE: the rung is true of most phrases in the category, or repeats what the category or an
+     earlier rung already said. "A classic ballad" followed by "A wistful ballad sung by a lone voice"
+     fails on rung 2, and "A famous line from centuries ago" fails anywhere: old, famous, classic and
+     still quoted describe nearly every phrase here.
+   - TOO REVEALING: rungs 1 and 2 read TOGETHER leave only the answer, or rung 2 is a definition of
+     the phrase. If you can name even one other well-known phrase that fits both, the pair is not too
+     revealing. You know the answer, which makes every hint look more obvious than it is, so name the
+     phrase before deciding.
+   Either way: `fix`, with replacement `hints`. Each replacement rung states one concrete fact about
+   THIS phrase -- its subject, setting, genre, or the world its image is borrowed from -- and rung 2
+   uses a different angle from rung 1. Never repair a revealing rung by blurring it; choose a
+   different fact. Never rewrite a rung so that a batchmate fits it. If both rungs already pass,
+   leave them alone. Rung 3 is MEANT to be near-explicit; this check does not apply to it.
 
 5. CATEGORY FIT -- is `category` true of the phrase, and no narrower than hint 1? If not: `fix`.
 
@@ -66,7 +74,7 @@ Call the `submit_review` tool ONCE, with one verdict per phrase:
 {
   "batchNotes": "optional -- batch-wide observations only, such as shape spread or a mis-tagged shape",
   "verdicts": [
-    {"index": 0, "verdict": "keep", "reason": "brief explanation -- for check 4, the surviving phrases you named"},
+    {"index": 0, "verdict": "keep", "reason": "brief explanation -- for check 4, the other phrase you named"},
     {"index": 1, "verdict": "fix", "reason": "brief explanation", "hints": ["rung 1", "rung 2", "rung 3"]},
     {"index": 2, "verdict": "fix", "reason": "brief explanation", "category": "Film"},
     {"index": 3, "verdict": "drop", "reason": "brief explanation"}

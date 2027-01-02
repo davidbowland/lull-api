@@ -1,4 +1,4 @@
-# {"anthropicVersion":"bedrock-2023-05-31","maxTokens":32000,"model":"us.anthropic.claude-sonnet-5-5","thinkingEffort":"low"}
+# {"anthropicVersion":"bedrock-2023-05-31","maxTokens":32000,"model":"us.anthropic.claude-opus-5-5","thinkingEffort":"medium"}
 
 <instructions>
 <overview>
@@ -19,6 +19,7 @@ A cryptogram is solved from the inside. The player looks for footholds -- a one-
 - WHEN IN DOUBT, CHOOSE ANOTHER. Misquotations and misattributions are common, and so are lines invented and credited to famous people. If you are not certain of a line's exact wording AND its speaker, skip it. Never write a line of your own, and never credit a proverb to a person.
 - Sources: traditional proverbs, and writers, speakers and public figures whose work is long out of copyright. Range widely across them; a batch that leans on a handful of famous names is a failed batch. NEVER choose a quote by any person named anywhere in these instructions. Avoid translations, whose wording depends on the translator. NEVER song lyrics, and never a line from a modern film, show or book.
 - Between 6 and 16 words, and between 30 and 80 letters not counting spaces or punctuation. At most 110 characters in all.
+- MOST FAMOUS PROVERBS ARE TOO SHORT. The sayings that come to mind first usually fall under 30 letters, and code throws those away. Aim for NINE WORDS OR MORE, and count the letters of every quote before you choose it: nine short words can still fall under 30.
 - SHORT, ORDINARY WORDS. This is the rule that decides whether a cryptogram is fun or a slog. Every word should be `comfortableWordLetters` letters or fewer. A long word has no repeats to anchor on and is the last thing a player cracks. The context gives you `maxLongWordSentences`: at most that many quotes in the batch may contain a word of eight or nine letters, and zero is a fine number to use. Never a word over nine.
 - WELCOME the small words. A, I, AN, AS, AT, IF, IN, IS, IT, OF, ON, TO, THE, AND, BUT, YOU -- these are the footholds, and a quote that avoids them is a quote with no way in.
 - PUNCTUATION: letters, spaces and only these marks: apostrophe, comma, period, question mark, exclamation mark, semicolon, colon. End with a period, question mark or exclamation mark. No hyphens or dashes, no quotation marks, no digits, no accents. A line that needs any of those is the wrong line; choose another rather than rewording it.
