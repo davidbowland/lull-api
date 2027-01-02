@@ -50,25 +50,25 @@ Three hints, ordered from LEAST to MOST revealing. The player opens them one at 
 
 Hints are SEMANTIC. You do not know which puzzle type will use this phrase -- several draw from one pool and the assignment happens after you are done -- so a hint must be about what the phrase MEANS or REFERS TO, and never about how it is written. "Starts with T" is a gift in one puzzle type, nearly useless in another, and the whole game in a third. Write the rungs so they hold up whichever type claims the phrase.
 
-Every rung narrows the field. Ask at each one: a reader who knows the category and the rungs SO FAR
--- not the ones still to come -- how many phrases in this batch could they still be looking at? Name
-the survivors. A count you cannot name is a count you guessed.
+Every rung narrows the field. The field is every phrase the player could be considering: all the
+well-known phrases in the category, not the other phrases in this batch. The player never sees the
+batch, so never make a hint vaguer just so that another phrase in it fits.
 
-RUNG 1 -- narrows the category. At least TWO other phrases in this batch must still fit. Name them.
-RUNG 2 -- points from a DIFFERENT ANGLE than rung 1, and at least ONE of rung 1's survivors must
-          survive rung 2 as well. Name it. If the answer is the only phrase left once both rungs are
-          read TOGETHER, rung 2 has handed it over. That is the failure this ladder exists to
-          prevent and it is by far the most common one.
+RUNG 1 -- rules out most of the category with one concrete fact about THIS phrase: its subject, its
+          setting, its genre, the world its image is borrowed from. Several well-known phrases still
+          fit. Name two.
+RUNG 2 -- adds a second concrete fact from a DIFFERENT ANGLE, and rules out most of what rung 1 left.
+          At least one well-known phrase other than the answer still fits both rungs. Name it.
 RUNG 3 -- near-explicit. Name the work, the speaker, or the scenario specifically enough that
-          recognition is forced. Nothing else in the batch survives it.
+          recognition is forced. Nothing else survives it.
 
-The test is always the rungs SO FAR, read TOGETHER -- never one rung on its own. A rung 1 and a rung
-2 that are individually broad can still leave exactly one phrase standing between them, and that is
-a leak even though neither rung looks like one.
-
-So the counts run at least 2, then at least 1, then 0 -- strictly fewer standing at every rung, which
-is what makes it a ladder rather than three separate facts. Rung 1 must still be strictly narrower
-than the category, and every rung must be true of the phrase.
+Each rung can fail in two directions, and they are equally bad:
+- TOO VAGUE: it is true of most phrases in the category, or it repeats what the category or an
+  earlier rung already said. The player spent a hint and learned nothing. Being old, famous,
+  classic, or still quoted today is never a rung: nearly every phrase here is all of those.
+- TOO REVEALING: rungs 1 and 2 read TOGETHER leave only the answer. Two individually broad rungs can
+  do this, so always check the pair. Fix it by choosing a different concrete fact, never by blurring
+  the one you have.
 
 RULES:
 - NEVER use any word of the phrase in ANY hint or in the category. If the phrase contains STRIKES, no hint may say STRIKES.
@@ -76,16 +76,13 @@ RULES:
 - Rung 3 must be more revealing than rung 2, and rung 2 more revealing than rung 1. A ladder whose rungs reveal the same amount wastes two of the three.
 - Rungs 1 and 2 POINT AT the phrase; they do not hand it over. Rung 3 is meant to be near-explicit; rungs 1 and 2 are not.
 - The three hints must differ from each other. Restating rung 1 in new words is not rung 2.
-- SELF-CHECK: read rungs 1 and 2 TOGETHER, never one at a time, and name a phrase other than the
-  answer that survives BOTH. That is what makes them a ladder rather than three answers, and a pair
-  you cannot name a joint survivor for is too revealing, not too good. Checking the rungs separately
-  is the mistake this rule exists to stop: two individually broad rungs can still leave exactly one
-  phrase standing between them. A rung that leaves MOST of the batch standing is too generic to be
-  worth opening. Rung 3, and only rung 3, leaves nothing.
+- SELF-CHECK, for rungs 1 and 2: name a well-known phrase in the same category that the rung RULES OUT
+  and that was still standing before it. If you cannot, the rung is too vague. Then name one that
+  survives rungs 1 and 2 together. If you cannot, the pair is too revealing.
 - Rung 2 must NOT be a definition, a paraphrase of the meaning, or a description of the one scene or
   line the work is famous for. A definition is an index: a reader runs it backwards and lands on the
   phrase. Point instead at the DOMAIN the phrase's image is borrowed from, the kind of situation it
-  belongs to, or how it is usually used -- something another phrase in this batch could share.
+  belongs to, or how it is usually used -- something another well-known phrase could share.
 - Hints and categories are prose and MAY contain digits ("a 1977 film" is a legitimate rung), even though the phrase itself may not.
 
 GOOD LADDER -- phrase THE EMPIRE STRIKES BACK, category "Film":
@@ -103,7 +100,7 @@ GOOD LADDER -- phrase THE EMPIRE STRIKES BACK, category "Film":
 BAD LADDER -- phrase THE EMPIRE STRIKES BACK. Rungs 2 and 3 do the same job:
 1. "A space opera sequel"
 2. "The one where a hand is severed on a gantry"
-   ^ NOTHING else in the batch survives this. It is rung 3's work done a rung early, so the player
+   ^ NOTHING else survives this. It is rung 3's work done a rung early, so the player
      pays two rungs for one hint.
 3. "A lightsaber duel ends with a revelation about parentage"
 
@@ -115,7 +112,17 @@ BAD LADDER -- phrase BITE THE BULLET, category "Saying". Rung 2 is a definition:
      handed the phrase over. A definition is always an index.
 3. "What a soldier was told to clamp between his teeth while the surgeon worked"
 
-BAD HINT: "A well-known saying" <- true of half the batch; too generic to be worth opening
+BAD LADDER -- phrase BREVITY IS THE SOUL OF WIT, category "Quote". Rungs 1 and 2 are too vague:
+1. "A famous line from centuries ago"
+   ^ true of most quotes anyone still knows. Nothing has been ruled out.
+2. "From a work still performed today"
+   ^ says "old and famous" a second time. Two hints spent, and the player knows what the category
+     already told them.
+3. "Polonius, who never stops talking, recommends keeping it short"
+   BETTER RUNG 1: "Advice about how to talk"
+   BETTER RUNG 2: "The character who says it does not follow it"
+
+BAD HINT: "A well-known saying" <- true of every saying; too generic to be worth opening
 BAD HINT: "It starts with T" <- a mechanic hint, and mechanics are never the subject of a hint
 BAD HINT: "A film about an empire", for THE EMPIRE STRIKES BACK <- reuses EMPIRE, a word of the phrase. Code rejects this one outright, so it costs the batch a phrase rather than a rung.
 </hint_rules>
